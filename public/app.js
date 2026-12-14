@@ -2,9 +2,10 @@
 document.documentElement.classList.add('js');
 const $ = (query, root = document) => root.querySelector(query);
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const minTextScale = .9, maxTextScale = 2;
 let textScale=1, previewURL=null, uploadedFile=null, toastTimer, uploadDirty=false, autoTitle=null;
-try {const saved=Number(sessionStorage.getItem('museum-font-scale'));if(saved>=.9&&saved<=1.2)textScale=saved;} catch {}
-function applyFontScale(){if($('#font-scale-range')){$('#font-scale-range').value=String(Math.round(textScale*100));$('#font-scale-range').setAttribute('aria-valuetext',`${Math.round(textScale*100)}%`);}document.documentElement.style.setProperty('--zoom',textScale.toFixed(2));if($('#font-current'))$('#font-current').textContent=`${Math.round(textScale*100)}%`;if($('#font-up'))$('#font-up').disabled=textScale>=1.2;if($('#font-down'))$('#font-down').disabled=textScale<=.9;}
+try {const saved=Number(sessionStorage.getItem('museum-font-scale'));if(saved>=minTextScale&&saved<=maxTextScale)textScale=saved;} catch {}
+function applyFontScale(){if($('#font-scale-range')){$('#font-scale-range').value=String(Math.round(textScale*100));$('#font-scale-range').setAttribute('aria-valuetext',`${Math.round(textScale*100)}%`);}document.documentElement.style.setProperty('--zoom',textScale.toFixed(2));document.documentElement.classList.toggle('large-text',textScale>1.25);if($('#font-current'))$('#font-current').textContent=`${Math.round(textScale*100)}%`;if($('#font-up'))$('#font-up').disabled=textScale>=maxTextScale;if($('#font-down'))$('#font-down').disabled=textScale<=minTextScale;}
 applyFontScale();
 const uiIcon=name=>document.getElementById(`icon-${name}`)?.innerHTML||'';
 function closeMenu(){const nav=$('.header nav');nav.classList.remove('open');$('#menu-toggle').setAttribute('aria-expanded','false');$('#menu-toggle').setAttribute('aria-label','展開導覽');$('#menu-toggle').innerHTML=uiIcon('menu')+'<span class="sr-only">選單</span>';}
@@ -44,7 +45,7 @@ document.addEventListener('click',event=>{
  if(t.id==='filter-toggle'){const open=$('#collection-filters').classList.toggle('open');t.setAttribute('aria-expanded',String(open));$('span',t).textContent=open?'收合篩選條件':'展開篩選條件';}
  if(t.id==='remove-file')removeFile();
  if(t.dataset.errorTarget)document.getElementById(t.dataset.errorTarget)?.focus();
- if(t.id.startsWith('font-')){textScale=Number((t.id==='font-reset'?1:Math.max(.9,Math.min(1.2,textScale+(t.id==='font-up'?.1:-.1)))).toFixed(1));applyFontScale();try{sessionStorage.setItem('museum-font-scale',textScale.toFixed(1));}catch{}toast(`字體大小：${Math.round(textScale*100)}%`);}
+ if(t.id.startsWith('font-')){textScale=Number((t.id==='font-reset'?1:Math.max(minTextScale,Math.min(maxTextScale,textScale+(t.id==='font-up'?.1:-.1)))).toFixed(1));applyFontScale();try{sessionStorage.setItem('museum-font-scale',textScale.toFixed(1));}catch{}toast(`字體大小：${Math.round(textScale*100)}%`);}
 });
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!document.querySelector('dialog[open]')){const reading=$('.reading-settings');if(reading?.open){reading.open=false;$('#reading-toggle').focus();}else if($('.header nav').classList.contains('open')){closeMenu();$('#menu-toggle').focus();}}});
 matchMedia('(min-width:1181px)').addEventListener('change',event=>{if(event.matches)closeMenu();});
