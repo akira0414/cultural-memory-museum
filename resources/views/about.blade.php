@@ -1,0 +1,5 @@
+@extends('layouts.app')
+@section('title', '關於這個計畫')
+@section('content')
+<div class="page-head"><div class="container"><div class="breadcrumb"><a href="{{ route('home') }}">首頁</a><span>/</span><span>關於這個計畫</span></div><div class="eyebrow">ABOUT THE MUSEUM</div><h1>關於這個計畫</h1><p>一起收藏日常，讓文化的記憶繼續流動。</p></div></div><article class="container about-body"><div class="eyebrow">A MUSEUM BUILT TOGETHER</div><h2>讓每個人，都能參與記憶的保存。</h2><p>線上文化博物館希望成為一個向社會大眾開放的資料庫。訪客可以搜尋與瀏覽公開館藏；登入的使用者可以分享照片、影片、文檔與音檔，並記錄年代、地點、人物與背後的故事。</p><h2>從你的生活，連結共同的故事。</h2><p>本預覽以提供的 PDF 與「探索公開館藏」參考介面統一設計，保留首頁搜尋、登入與上傳入口、左側資料屬性、右側大型預覽，以及相關館藏與頁尾資訊，並以深灰、米色、青藍與金黃色統一視覺。</p><h2>以 Laravel 建立的共同典藏資料庫。</h2><p>館藏圖片包含使用者提供的 UI 參考素材與本預覽原創 SVG 插畫；影片為插畫動畫，音訊為合成聲音。故事、提供者、年代與地點皆為虛構展示資料。會員帳號以密碼雜湊與 Session 保護。上傳的檔案會儲存在非公開區，投稿經管理員審核後才會出現在公開搜尋。</p><div class="notice">目前已提供會員註冊登入、資料庫、私有檔案儲存、格式檢查、草稿、投稿審核與搜尋。對外營運前仍需配置 HTTPS、信箱驗證與密碼重設郵件、惡意程式掃描、備份及正式站務聯絡流程。</div><a class="button teal" href="{{ route('collections.index') }}">開始探索館藏 <x-icon type="arrow-up-right" /></a></article>
+@endsection
