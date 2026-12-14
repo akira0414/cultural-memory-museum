@@ -65,3 +65,71 @@ window.addEventListener('beforeunload',event=>{if(uploadDirty){event.preventDefa
 // Recovery cooldown is presentation only; the server independently validates challenges and limits mail.
 const recoveryButton=document.querySelector('[data-recovery-submit]');
 if(recoveryButton){const label=recoveryButton.querySelector('[data-recovery-label]');const until=Number(recoveryButton.dataset.cooldownUntil)*1000;const update=()=>{const seconds=Math.max(0,Math.ceil((until-Date.now())/1000));recoveryButton.disabled=seconds>0;if(label)label.textContent=seconds>0?`請稍候 ${seconds} 秒後再申請`:'寄送密碼重設連結';return seconds;};if(update()>0){const interval=setInterval(()=>{if(update()===0)clearInterval(interval);},1000);}}
+
+const documentReader = $('[data-document-reader]');
+if (documentReader) {
+ const track = $('.document-track', documentReader);
+ const slides = Array.from(track.querySelectorAll('.document-slide'));
+ const status = $('[data-document-status]', documentReader);
+ const controls = Array.from(documentReader.querySelectorAll('[data-document-step]'));
+ let current = Number(documentReader.dataset.currentPage) - 1;
+ let scrollTimer;
+
+ function updatePage(index) {
+  current = index;
+  status.textContent = `第 ${current + 1} / ${slides.length} 頁`;
+  for (const control of controls) {
+   const target = slides[current + Number(control.dataset.documentStep)];
+   if (target) {
+    control.href = target.dataset.pageUrl;
+    control.removeAttribute('aria-disabled');
+   } else {
+    control.removeAttribute('href');
+    control.setAttribute('aria-disabled', 'true');
+   }
+  }
+ }
+
+ function scrollToPage(index, behavior) {
+  track.scrollTo({left: track.clientWidth * index, behavior});
+ }
+
+ function turnPage(direction) {
+  const index = Math.max(0, Math.min(slides.length - 1, current + direction));
+  if (index === current) return;
+  updatePage(index);
+  scrollToPage(index, matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth');
+ }
+
+ slides.forEach(slide => { slide.hidden = false; });
+ scrollToPage(current, 'instant');
+ track.addEventListener('scroll', () => {
+  clearTimeout(scrollTimer);
+  scrollTimer = setTimeout(() => {
+   const index = Math.min(slides.length - 1, Math.round(track.scrollLeft / track.clientWidth));
+   updatePage(index);
+   const url = new URL(slides[index].dataset.pageUrl, location.href);
+   if (url.href !== location.href) {
+    try { history.replaceState(history.state, '', url); } catch {}
+   }
+  }, 160);
+ }, {passive: true});
+ for (const control of controls) {
+  control.addEventListener('click', event => {
+   if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+   event.preventDefault();
+   turnPage(Number(control.dataset.documentStep));
+  });
+ }
+ track.addEventListener('keydown', event => {
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+  event.preventDefault();
+  turnPage(event.key === 'ArrowLeft' ? -1 : 1);
+ });
+ let trackWidth = track.clientWidth;
+ new ResizeObserver(() => {
+  if (track.clientWidth === trackWidth) return;
+  trackWidth = track.clientWidth;
+  scrollToPage(current, 'instant');
+ }).observe(track);
+}

@@ -274,3 +274,72 @@ html{min-width:280px;overflow-x:clip}body{min-height:100dvh;background-color:#e9
     justify-content: flex-end;
   }
 }
+
+/* An A4 sheet sits in each horizontally snapping document slide. */
+.document-reader {
+  width: 100%;
+  min-width: 0;
+}
+.document-toolbar {
+  border-top: 0;
+  border-bottom: 1px solid var(--line);
+  justify-content: center;
+  gap: clamp(8px, 2vw, 20px);
+}
+.document-toolbar [aria-disabled="true"] {
+  opacity: .45;
+  cursor: default;
+}
+.document-track {
+  display: flex;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  align-items: flex-start;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x mandatory;
+  background: #e5e3dd;
+}
+.document-track:focus-visible {
+  outline: 2px solid #675633;
+  outline-offset: -2px;
+}
+.document-slide {
+  display: grid;
+  justify-items: center;
+  flex: 0 0 100%;
+  min-width: 0;
+  padding: clamp(10px, 3vw, 32px);
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+.document-slide[hidden] {
+  display: none;
+}
+.document-slide .doc-page {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 210mm);
+  max-width: none;
+  min-height: 0;
+  aspect-ratio: 210 / 297;
+  padding: clamp(18px, 5vw, 64px);
+  border: 1px solid #d0cec6;
+  background: #fff;
+  color: #252623;
+  box-shadow: 0 4px 14px #30281920;
+  overflow-wrap: anywhere;
+}
+.document-slide .doc-caption,
+.document-slide .doc-no {
+  color: #595950;
+}
+.document-slide .document-text {
+  white-space: pre-wrap;
+}
+.document-slide .doc-no {
+  position: static;
+  margin-top: auto;
+  padding-top: 24px;
+}

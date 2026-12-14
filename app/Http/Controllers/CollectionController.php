@@ -85,7 +85,7 @@ class CollectionController
             'item' => $item,
             'related' => $this->collections->related($item),
             'page' => $page,
-            'document' => $documents[$page - 1],
+            'documents' => $documents,
             'returnTo' => $returnTo,
             'documentPages' => count($documents),
         ]);

@@ -40,7 +40,7 @@ function exportPage(string $url, string $filename): void {
     $response = $kernel->handle($request);
     if ($response->getStatusCode() !== 200) throw new RuntimeException('Cannot export '.$url);
     $html = $response->getContent();
-    $html = preg_replace_callback('/\b(href|src|action|poster|data-src)="([^"]*)"/',
+    $html = preg_replace_callback('/\b(href|src|action|poster|data-src|data-page-url)="([^"]*)"/',
         fn ($m) => $m[1].'="'.htmlspecialchars(pageUrl(html_entity_decode($m[2], ENT_QUOTES | ENT_HTML5)), ENT_QUOTES).'"', $html);
     $banner = '<aside class="pages-banner" aria-label="展示版說明">GitHub Pages 靜態展示 · 僅使用虛構館藏 · <a href="participate.html">會員與投稿功能說明</a></aside>';
     $html = str_replace('<main id="main"', $banner.'<main id="main"', $html);
