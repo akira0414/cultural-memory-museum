@@ -305,7 +305,11 @@ html{min-width:280px;overflow-x:clip}body{min-height:100dvh;background-color:#e9
   overflow-x: auto;
   overscroll-behavior-inline: contain;
   scroll-snap-type: x mandatory;
+  scrollbar-width: none;
   background: #e5e3dd;
+}
+.document-track::-webkit-scrollbar {
+  display: none;
 }
 .document-track:focus-visible {
   outline: 2px solid #675633;
