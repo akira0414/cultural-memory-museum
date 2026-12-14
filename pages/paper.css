@@ -292,6 +292,10 @@ html{min-width:280px;overflow-x:clip}body{min-height:100dvh;background-color:#e9
   justify-content: center;
   gap: clamp(8px, 2vw, 20px);
 }
+.document-track + .document-toolbar {
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+}
 .document-toolbar [aria-disabled="true"] {
   opacity: .45;
   cursor: default;

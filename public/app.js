@@ -70,14 +70,17 @@ const documentReader = $('[data-document-reader]');
 if (documentReader) {
  const track = $('.document-track', documentReader);
  const slides = Array.from(track.querySelectorAll('.document-slide'));
- const status = $('[data-document-status]', documentReader);
+ const statuses = documentReader.querySelectorAll('[data-document-status]');
  const controls = Array.from(documentReader.querySelectorAll('[data-document-step]'));
  let current = Number(documentReader.dataset.currentPage) - 1;
  let scrollTimer;
 
  function updatePage(index) {
   current = index;
-  status.textContent = `第 ${current + 1} / ${slides.length} 頁`;
+  const label = `第 ${current + 1} / ${slides.length} 頁`;
+  for (const status of statuses) {
+   if (status.textContent !== label) status.textContent = label;
+  }
   for (const control of controls) {
    const target = slides[current + Number(control.dataset.documentStep)];
    if (target) {

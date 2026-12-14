@@ -15,24 +15,28 @@
 @elseif ($item['media']?->extension === 'pdf')<iframe class="pdf-frame" src="{{ $item['preview_url'] }}" title="{{ $item['title'] }} PDF 閱讀器"></iframe><div class="viewer-controls"><span>PDF 閱讀預覽</span><a class="viewer-button" href="{{ $item['preview_url'] }}" target="_blank" rel="noopener">另開閱讀器 <x-icon type="arrow-up-right" /></a></div>
 @else
 <div class="document-reader" data-document-reader data-current-page="{{ $page }}">
-    <nav class="viewer-controls document-toolbar" aria-label="文檔翻頁">
-        <a class="viewer-button" data-document-step="-1" @if ($page > 1) href="{{ route('collections.show', ['id' => $item['id'], 'page' => $page - 1, 'return' => $returnTo]) }}#media-viewer" @else aria-disabled="true" @endif><x-icon type="arrow-left" /> 上一頁</a>
-        <span data-document-status role="status">第 {{ $page }} / {{ $documentPages }} 頁</span>
-        <a class="viewer-button" data-document-step="1" @if ($page < $documentPages) href="{{ route('collections.show', ['id' => $item['id'], 'page' => $page + 1, 'return' => $returnTo]) }}#media-viewer" @else aria-disabled="true" @endif>下一頁 <x-icon type="arrow-right" /></a>
-    </nav>
-    <div class="doc-wrap document-track" tabindex="0" role="region" aria-label="文檔紙頁，可向左或向右翻頁">
-        @foreach ($documents as [$heading, $body, $note])
-            <div class="document-slide" data-page-url="{{ route('collections.show', ['id' => $item['id'], 'page' => $loop->iteration, 'return' => $returnTo]) }}#media-viewer" @if ($loop->iteration !== $page) hidden @endif>
-                <div class="doc-page">
-                    <div class="doc-caption">{{ $item['is_demo'] ? '文化記憶 · 示範手稿' : '文檔文字預覽' }}</div>
-                    <h3>{{ $heading }}</h3>
-                    <p class="document-text">{{ $body }}</p>
-                    <p>{{ $note }}</p>
-                    <div class="doc-no">— {{ $loop->iteration }} —</div>
-                </div>
+    @foreach (['上方', '下方'] as $position)
+        <nav class="viewer-controls document-toolbar" aria-label="文檔{{ $position }}翻頁">
+            <a class="viewer-button" data-document-step="-1" @if ($page > 1) href="{{ route('collections.show', ['id' => $item['id'], 'page' => $page - 1, 'return' => $returnTo]) }}#media-viewer" @else aria-disabled="true" @endif><x-icon type="arrow-left" /> 上一頁</a>
+            <span data-document-status @if ($loop->first) role="status" @endif>第 {{ $page }} / {{ $documentPages }} 頁</span>
+            <a class="viewer-button" data-document-step="1" @if ($page < $documentPages) href="{{ route('collections.show', ['id' => $item['id'], 'page' => $page + 1, 'return' => $returnTo]) }}#media-viewer" @else aria-disabled="true" @endif>下一頁 <x-icon type="arrow-right" /></a>
+        </nav>
+        @if ($loop->first)
+            <div class="doc-wrap document-track" tabindex="0" role="region" aria-label="文檔紙頁，可向左或向右翻頁">
+                @foreach ($documents as [$heading, $body, $note])
+                    <div class="document-slide" data-page-url="{{ route('collections.show', ['id' => $item['id'], 'page' => $loop->iteration, 'return' => $returnTo]) }}#media-viewer" @if ($loop->iteration !== $page) hidden @endif>
+                        <div class="doc-page">
+                            <div class="doc-caption">{{ $item['is_demo'] ? '文化記憶 · 示範手稿' : '文檔文字預覽' }}</div>
+                            <h3>{{ $heading }}</h3>
+                            <p class="document-text">{{ $body }}</p>
+                            <p>{{ $note }}</p>
+                            <div class="doc-no">— {{ $loop->iteration }} —</div>
+                        </div>
+                    </div>
+                @endforeach
             </div>
-        @endforeach
-    </div>
+        @endif
+    @endforeach
 </div>
 @endif
 </section><p class="viewer-caption">{{ $item['is_demo'] ? '示範資料｜素材與故事為展示用途，並非真實歷史館藏。' : '提供者：'.$item['person'].' · '.$item['license'] }}</p><section class="detail-notes"><h2>資料說明</h2><p>{{ $item['desc'] }}</p><div class="catalog-notes"><h2>編目備註</h2><p>{{ $item['notes'] }}</p></div><div class="tags"><a class="tag" href="{{ route('collections.index', ['q' => $item['topic']]) }}"># {{ $item['topic'] }}</a><a class="tag" href="{{ route('collections.index', ['place' => $item['place']]) }}"># {{ $item['place'] }}</a>@if ($item['is_demo'])<span class="tag"># 示範館藏</span>@endif</div></section></div></div>
