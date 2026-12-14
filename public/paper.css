@@ -67,11 +67,11 @@ html{min-width:280px;overflow-x:clip}body{min-height:100dvh;background-color:#e9
   background: #fffcf4ec;
 }
 
-/* Keep featured cards the same size across media tabs. */
-#featured-collections .card-meta,
-#featured-collections .card h3,
-#featured-collections .card-desc,
-#featured-collections .card-license {
+/* Use the same preview slots for featured and related cards. */
+:is(#featured-collections, .detail-page .section) .card-meta,
+:is(#featured-collections, .detail-page .section) .card h3,
+:is(#featured-collections, .detail-page .section) .card-desc,
+:is(#featured-collections, .detail-page .section) .card-license {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: var(--preview-lines);
@@ -79,23 +79,23 @@ html{min-width:280px;overflow-x:clip}body{min-height:100dvh;background-color:#e9
   block-size: calc(var(--preview-lines) * 1lh);
   flex: none;
 }
-#featured-collections .card-meta,
-#featured-collections .card-license {
+:is(#featured-collections, .detail-page .section) .card-meta,
+:is(#featured-collections, .detail-page .section) .card-license {
   --preview-lines: 2;
 }
-#featured-collections .card-meta > span + span::before {
+:is(#featured-collections, .detail-page .section) .card-meta > span + span::before {
   content: " · ";
 }
-#featured-collections .card h3 {
+:is(#featured-collections, .detail-page .section) .card h3 {
   --preview-lines: 2;
   overflow-wrap: anywhere;
 }
-#featured-collections .card-desc {
+:is(#featured-collections, .detail-page .section) .card-desc {
   --preview-lines: 3;
   min-height: 0;
   overflow-wrap: anywhere;
 }
-#featured-collections .card-license {
+:is(#featured-collections, .detail-page .section) .card-license {
   flex: 1 1 auto;
   overflow-wrap: anywhere;
 }
@@ -161,9 +161,13 @@ html{min-width:280px;overflow-x:clip}body{min-height:100dvh;background-color:#e9
 }
 .card .card-foot .demo-label {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-flow: row;
+  place-items: center;
+  align-content: center;
   flex: none;
-  place-content: center;
   align-self: end;
+  box-sizing: border-box;
   inline-size: 3.35rem;
   block-size: 3.35rem;
   margin-inline-start: auto;
@@ -181,8 +185,10 @@ html{min-width:280px;overflow-x:clip}body{min-height:100dvh;background-color:#e9
   text-decoration: none;
 }
 .card .card-foot .demo-label > span {
+  display: block;
   color: inherit;
   font: inherit;
+  white-space: nowrap;
 }
 
 .archive-timeline {
@@ -256,7 +262,7 @@ html{min-width:280px;overflow-x:clip}body{min-height:100dvh;background-color:#e9
 .large-text .card-foot {
   flex-wrap: wrap;
 }
-.large-text #featured-collections .card-license {
+.large-text :is(#featured-collections, .detail-page .section) .card-license {
   flex-basis: min(100%, 7em);
 }
 .large-text .reading-panel {
