@@ -21,7 +21,6 @@ class CollectionController
         return view('home', [
             'items' => $this->collections->query(['type' => $type])->limit(8)->get()->map(fn ($item) => $this->collections->present($item)),
             'activeType' => $type,
-            'counts' => ArchiveItem::where('status', 'published')->selectRaw('media_type, COUNT(*) AS total')->groupBy('media_type')->pluck('total', 'media_type'),
             'total' => ArchiveItem::where('status', 'published')->count(),
         ]);
     }
