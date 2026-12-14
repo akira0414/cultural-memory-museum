@@ -68,7 +68,7 @@ foreach ($items as $item) {
     if ($item['type'] === '文檔') foreach ([2, 3] as $page) exportPage('/collections/'.$item['id'].'?page='.$page, 'collection-'.$item['id'].'-page-'.$page.'.html');
 }
 file_put_contents($out.'/demo-data.json', json_encode($items, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
-foreach (['style.css', 'reference-ui.css', 'ui-polish.css', 'member.css', 'app.js'] as $file) copy($root.'/public/'.$file, $out.'/'.$file);
+foreach (['style.css', 'reference-ui.css', 'ui-polish.css', 'member.css', 'archival.css', 'app.js'] as $file) copy($root.'/public/'.$file, $out.'/'.$file);
 foreach (['images', 'assets'] as $dir) {
     foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root.'/public/'.$dir, FilesystemIterator::SKIP_DOTS)) as $file) {
         if (!$file->isFile()) continue;
@@ -79,3 +79,4 @@ foreach (['images', 'assets'] as $dir) {
 }
 file_put_contents($out.'/.nojekyll', '');
 echo "Exported 8 fictional demo records; no live database, users or private media were read.\n";
+

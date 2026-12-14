@@ -7,6 +7,10 @@
    try{const previous=sessionStorage.getItem('museum-pages-search');if(previous&&/^collections\.html(?:\?|$)/.test(previous)){const back=document.querySelector('.detail-title a');if(back)back.href=previous+'#search-results';}}catch{}
  }
  if(!['index.html','collections.html'].includes(path))return;
+ if(path==='collections.html'){
+   document.querySelectorAll('.catalog-types a').forEach(link=>{const type=new URL(link.href).searchParams.get('type')||'';const query=new URLSearchParams(params);query.set('type',type);query.delete('page');link.href='collections.html?'+query+'#search-results';if(type===(params.get('type')||''))link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');});
+   document.querySelectorAll('.archive-timeline a').forEach(link=>{const era=new URL(link.href).searchParams.get('era')||'';const query=new URLSearchParams(params);query.set('era',era);['yearFrom','yearTo','page'].forEach(key=>query.delete(key));link.href='collections.html?'+query+'#search-results';const active=era===(params.get('era')||'')&&!params.get('yearFrom')&&!params.get('yearTo');if(active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');});
+ }
  try{
  const response=await fetch('demo-data.json');if(!response.ok)throw Error('data');const records=await response.json();
  const result=document.getElementById('result-cards')||document.querySelector('#featured-collections .cards');if(!result)return;
@@ -25,7 +29,7 @@
  document.querySelectorAll('form[action^="collections.html"] input,form[action^="collections.html"] select').forEach(el=>{if(params.has(el.name)){if(el.type==='radio')el.checked=el.value===params.get(el.name);else el.value=params.get(el.name);}});
  if(path==='collections.html'){
    const labels={q:'關鍵字',type:'類型',place:'地點',era:'年代',yearFrom:'起始年',yearTo:'結束年'};const chips=document.createElement('div');chips.className='pages-chips';
-   for(const [key,label]of Object.entries(labels)){if(params.get(key)){const chip=document.createElement('span');chip.textContent=label+'：'+params.get(key);chips.append(chip);}}
+   for(const [key,label]of Object.entries(labels)){if(params.get(key)){const chip=document.createElement('a');const query=new URLSearchParams(params);query.delete(key);query.delete('page');chip.href='collections.html?'+query+'#search-results';chip.textContent=label+'：'+params.get(key)+' ×';chip.setAttribute('aria-label','移除'+label+'：'+params.get(key));chips.append(chip);}}
    result.before(chips);try{sessionStorage.setItem('museum-pages-search','collections.html'+location.search);}catch{}
  }
  if(path==='index.html')document.querySelectorAll('.type-tab').forEach(a=>{const active=(new URL(a.href).searchParams.get('type')||'')===(params.get('type')||'');a.classList.toggle('active',active);if(active)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current');});

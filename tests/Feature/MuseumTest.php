@@ -76,6 +76,19 @@ class MuseumTest extends TestCase
         $this->post('/demo/login')->assertNotFound();
     }
 
+    public function test_catalogue_type_and_decade_links_preserve_search_and_reset_pagination(): void
+    {
+        $response = $this->get('/collections?'.http_build_query(['q' => '港口', 'type' => '影片', 'era' => 1970, 'place' => '基隆市', 'page' => 2]));
+        $response->assertOk()->assertViewHas('archiveTotal', 8)->assertViewHas('typeCounts', fn ($counts) => $counts['影片'] === 1);
+        $response->assertSee('館藏類型索引')->assertSee('館藏年代索引');
+        $response->assertSee(route('collections.index', ['q' => '港口', 'type' => '照片', 'era' => '1970', 'place' => '基隆市', 'sort' => 'default', 'yearFrom' => '', 'yearTo' => '', 'page' => 1]));
+        $this->get('/collections?type='.urlencode('影片').'&era=1970')->assertOk()
+            ->assertViewHas('items', fn ($items) => $items->pluck('id')->all() === [2]);
+        $this->get('/collections?era=1990')->assertOk()->assertViewHas('items', fn ($items) => $items->isEmpty());
+        $this->get('/collections?era=1978')->assertStatus(422);
+        $this->get('/collections?era=9990')->assertStatus(422);
+    }
+
     public function test_registration_persists_a_hashed_password_and_cannot_set_admin(): void
     {
         $this->post('/register', ['name' => '公開名稱', 'email' => 'NEW@EXAMPLE.TEST', 'password' => self::PASSWORD,

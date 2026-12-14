@@ -2,22 +2,18 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#454642"><title>參與方式｜線上文化博物館</title>
+<meta name="theme-color" content="#ece9e0"><title>參與方式｜線上文化博物館</title>
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="reference-ui.css"><link rel="stylesheet" href="ui-polish.css">
-<link rel="stylesheet" href="member.css"><link rel="stylesheet" href="pages.css"></head>
+<link rel="stylesheet" href="member.css"><link rel="stylesheet" href="archival.css"><link rel="stylesheet" href="pages.css"></head>
 <body data-authenticated="false">
 <a class="skip" href="#main">跳至主要內容</a>
 <header class="header"><div class="nav-wrap"><a class="brand" href="index.html" aria-label="線上文化博物館首頁"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 18 24 6l20 12M8 21h32M11 24v14m9-14v14m9-14v14m9-14v14M6 42h36"/></svg><span>線上文化博物館<small>THE CULTURAL MEMORY MUSEUM</small></span></a><nav id="main-navigation" aria-label="主要導覽"><a href="index.html" data-nav="home">首頁</a><a href="collections.html" data-nav="search">探索館藏</a><a href="about.html" data-nav="about">關於計畫</a><span class="nav-divider"></span><a href="participate.html" class="nav-login">登入 / 註冊</a><a class="button gold small" href="participate.html" data-upload><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
  <path d="M12 4v16M4 12h16"/> </svg>
 <span>分享你的記憶</span></a></nav><div class="header-actions"><details class="reading-settings"><summary id="reading-toggle" aria-label="閱讀設定" title="閱讀設定"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
  <path d="M3 7V4h18v3M12 4v16M8 20h8"/> </svg>
-</summary><div class="reading-panel"><div class="reading-panel-head"><strong>閱讀字體</strong><output id="font-current" aria-live="polite">100%</output></div><div class="reading-controls"><button type="button" id="font-down" aria-label="縮小字體"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
- <path d="m3 19 5-14 5 14M5 14h6m5-4h6"/> </svg>
-<span>縮小</span></button><button type="button" id="font-reset" aria-label="恢復字體大小"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+</summary><div class="reading-panel"><div class="reading-panel-head"><strong>閱讀字體</strong><output id="font-current" aria-live="polite">100%</output></div><label class="reading-range-label" for="font-scale-range">拖曳調整字體大小</label><input id="font-scale-range" class="reading-slider" type="range" min="90" max="120" step="5" value="100" aria-label="閱讀字體大小" aria-valuetext="100%"><div class="reading-scale"><span>90%</span><span>120%</span></div><button type="button" id="font-reset" class="reading-reset" aria-label="恢復字體大小"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
  <path d="M3 10a9 9 0 1 1 1.8 7M3 4v6h6"/> </svg>
-<span>預設</span></button><button type="button" id="font-up" aria-label="放大字體"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
- <path d="m3 19 5-14 5 14M5 14h6m5-4h6m-3-3v6"/> </svg>
-<span>放大</span></button></div></div></details><button id="menu-toggle" class="mobile-menu" aria-label="展開導覽" aria-controls="main-navigation" aria-expanded="false"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<span>恢復預設</span></button></div></details><button id="menu-toggle" class="mobile-menu" aria-label="展開導覽" aria-controls="main-navigation" aria-expanded="false"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
  <path d="M4 6h16M4 12h16M4 18h16"/> </svg>
 <span class="sr-only">選單</span></button></div></div></header>
 <aside class="pages-banner" aria-label="展示版說明">GitHub Pages 靜態展示 · 僅使用虛構館藏 · <a href="participate.html">會員與投稿功能說明</a></aside><main id="main" tabindex="-1"><section class="container section"><div class="eyebrow">LARAVEL APPLICATION</div><h1>一起保存文化記憶</h1><div class="login-panel"><h2>會員與投稿功能</h2><p>目前瀏覽的是 GitHub Pages 靜態展示，可搜尋示範館藏、放大圖片、播放示範影音及閱讀文檔。</p><p>真正的註冊、電子郵件驗證、登入、密碼重設、上傳及管理員審核，已在 Laravel 程式中實作，需於 PHP 伺服器執行。</p><p class="notice">此展示頁不收集帳號、密碼或投稿檔案。</p><a class="button teal full" href="https://github.com/akira0414/cultural-memory-museum#快速開始">查看原始碼與啟動方式</a><p><a href="collections.html">繼續探索示範館藏 →</a></p></div></section></main>
@@ -41,3 +37,4 @@
  <path d="M4 6h16M4 12h16M4 18h16"/> </svg>
 </template><script src="app.js" defer></script>
 <script src="pages.js" defer></script></body></html>
+

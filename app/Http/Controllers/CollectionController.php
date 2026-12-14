@@ -31,7 +31,7 @@ class CollectionController
         $validator = Validator::make($request->query(), [
             'q' => ['nullable', 'string', 'max:200'],
             'type' => ['nullable', Rule::in(['照片', '影片', '文檔', '音檔'])],
-            'era' => ['nullable', Rule::in(['1950', '1960', '1970', '1980', '2000'])],
+            'era' => ['nullable', 'integer', 'min:1000', 'max:2090', 'multiple_of:10'],
             'place' => ['nullable', 'string', 'max:200'],
             'sort' => ['nullable', Rule::in(['default', 'year-desc', 'year-asc', 'title'])],
             'yearFrom' => ['nullable', 'integer', 'min:1000', 'max:2100'],
@@ -52,6 +52,9 @@ class CollectionController
             'items' => $pagination->getCollection()->map(fn ($item) => $this->collections->present($item)),
             'filters' => $filters,
             'pagination' => $pagination,
+            'typeCounts' => ArchiveItem::where('status', 'published')->selectRaw('media_type, COUNT(*) AS total')->groupBy('media_type')->pluck('total', 'media_type'),
+            'archiveTotal' => ArchiveItem::where('status', 'published')->count(),
+            'decades' => ArchiveItem::where('status', 'published')->whereNotNull('year_start')->pluck('year_start')->map(fn ($year) => (int) (floor($year / 10) * 10))->unique()->sort()->values(),
             'locations' => ArchiveItem::where('status', 'published')->whereNotNull('place')->distinct()->orderBy('place')->pluck('place'),
         ]);
     }
