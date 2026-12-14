@@ -119,13 +119,35 @@ html{min-width:280px;overflow-x:clip}body{min-height:100dvh;background-color:#e9
   border-width: 18px 23px 23px 19px;
   border-image: url("images/card-paper.png") 8% fill round;
 }
-.card .card-foot span.demo-label {
+/* Leave the same footer space for cards with and without a demo seal. */
+.card .card-foot {
+  min-block-size: calc(14px + 3.65rem);
+}
+.card .card-foot .demo-label {
+  display: grid;
+  flex: none;
+  place-content: center;
+  align-self: end;
+  inline-size: 3.35rem;
+  block-size: 3.35rem;
+  margin-inline-start: auto;
   padding: 0;
-  border: 0;
-  background: none;
-  color: #624719;
-  text-decoration: underline;
-  text-underline-offset: .22em;
+  border: 3px double currentColor;
+  border-radius: 3px;
+  background: transparent;
+  color: #943829;
+  font-family: "Noto Serif TC", "PMingLiU", serif;
+  font-size: .95rem;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: .1em;
+  text-align: center;
+  text-decoration: none;
+  transform: rotate(-8deg);
+}
+.card .card-foot .demo-label > span {
+  color: inherit;
+  font: inherit;
 }
 
 .archive-timeline {
