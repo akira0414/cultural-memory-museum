@@ -46,6 +46,20 @@ class AccountRecoveryTest extends TestCase
         return ['email' => $user->email, 'token' => $token, 'password' => self::NEW, 'password_confirmation' => self::NEW];
     }
 
+    private function challengePayload(string $email, bool $wait = true): array
+    {
+        $response = $this->get('/forgot-password')->assertOk();
+        $challenge = $response->viewData('challenge');
+        [$left, $right] = explode(' + ', $challenge['question']);
+        if ($wait) $this->travel(3)->seconds();
+        return ['email' => $email, 'challenge_nonce' => $challenge['nonce'], 'security_answer' => (string) ((int) $left + (int) $right)];
+    }
+
+    private function recover(string $email)
+    {
+        return $this->post('/forgot-password', $this->challengePayload($email));
+    }
+
     public function test_registration_sends_verification_and_blocks_upload_until_signed_link_is_used(): void
     {
         $this->get('/upload')->assertRedirect(route('login'));
@@ -113,16 +127,16 @@ class AccountRecoveryTest extends TestCase
         $user = $this->user(true);
         $this->get('/login')->assertOk()->assertSee('忘記密碼');
         $this->get('/forgot-password')->assertOk();
-        $this->from('/forgot-password')->post('/forgot-password', ['email' => strtoupper($user->email)])
+        $this->recover(strtoupper($user->email))
             ->assertRedirect('/forgot-password')->assertSessionHas('status', AccountRecoveryController::RESET_SENT);
         $token = null;
         Notification::assertSentTo($user, ResetPassword::class, function ($notification) use (&$token) { $token = $notification->token; return true; });
         $row = DB::table('password_reset_tokens')->where('email', $user->email)->first();
         $this->assertNotSame($token, $row->token);
         $this->assertTrue(Hash::check($token, $row->token));
-        $this->post('/forgot-password', ['email' => $user->email])->assertSessionHas('status', AccountRecoveryController::RESET_SENT);
+        $this->recover($user->email)->assertSessionHas('status', AccountRecoveryController::RESET_SENT);
         Notification::assertSentToTimes($user, ResetPassword::class, 1);
-        $this->post('/forgot-password', ['email' => 'unknown@example.test'])->assertSessionHas('status', AccountRecoveryController::RESET_SENT);
+        $this->recover('unknown@example.test')->assertSessionHas('status', AccountRecoveryController::RESET_SENT);
         $this->assertDatabaseCount('password_reset_tokens', 1);
         $this->post('/forgot-password', ['email' => 'wrong'])->assertSessionHasErrors('email');
     }
@@ -167,7 +181,7 @@ class AccountRecoveryTest extends TestCase
     {
         $user = $this->user(); $old = Password::createToken($user);
         $this->travel(61)->seconds();
-        $this->post('/forgot-password', ['email' => $user->email]);
+        $this->recover($user->email);
         $new = null;
         Notification::assertSentTo($user, ResetPassword::class, function ($notification) use (&$new) { $new = $notification->token; return true; });
         $this->assertFalse(Password::tokenExists($user, $old));
@@ -192,7 +206,8 @@ class AccountRecoveryTest extends TestCase
         // Restore actual notification/mail channels to cover templates and transport integration.
         Notification::swap(new \Illuminate\Notifications\ChannelManager($this->app));
         $user = $this->user();
-        $this->withHeader('Host', 'untrusted.example')->post('/forgot-password', ['email' => $user->email])->assertRedirect();
+        $this->withHeader('Host', 'untrusted.example');
+        $this->recover($user->email)->assertRedirect();
         $messages = Mail::mailer('array')->getSymfonyTransport()->messages();
         $this->assertCount(1, $messages);
         $message = $messages->first()->getOriginalMessage();
@@ -217,10 +232,81 @@ class AccountRecoveryTest extends TestCase
 
     public function test_password_request_and_reset_endpoints_have_route_rate_limits(): void
     {
-        for ($i = 0; $i < 5; $i++) $this->post('/forgot-password', ['email' => 'unknown@example.test'])->assertRedirect();
+        for ($i = 0; $i < 5; $i++) $this->recover('unknown@example.test')->assertRedirect();
         $this->post('/forgot-password', ['email' => 'unknown@example.test'])->assertStatus(429)->assertSee('操作次數較多');
         // This route has its own bucket, independent from requesting a reset email.
         for ($i = 0; $i < 10; $i++) $this->post('/reset-password', [])->assertSessionHasErrors('email');
         $this->post('/reset-password', [])->assertStatus(429);
+    }
+
+    public function test_recovery_requires_correct_single_use_session_challenge(): void
+    {
+        $user = $this->user();
+        $this->post('/forgot-password', ['email' => $user->email])->assertSessionHasErrors('security_answer');
+        $payload = $this->challengePayload($user->email);
+        $this->post('/forgot-password', array_replace($payload, ['security_answer' => '99']))->assertSessionHasErrors('security_answer');
+        $this->post('/forgot-password', $payload)->assertSessionHasErrors('security_answer');
+        Notification::assertNothingSent();
+        $payload = $this->challengePayload($user->email);
+        $this->post('/forgot-password', $payload)->assertSessionHas('status', AccountRecoveryController::RESET_SENT);
+        $this->post('/forgot-password', $payload)->assertSessionHasErrors('security_answer');
+        Notification::assertSentToTimes($user, ResetPassword::class, 1);
+    }
+
+    public function test_recovery_rejects_expired_too_fast_honeypot_and_other_session_challenges(): void
+    {
+        $user = $this->user();
+        $payload = $this->challengePayload($user->email, false);
+        $this->post('/forgot-password', $payload)->assertSessionHasErrors('security_answer');
+        $payload = $this->challengePayload($user->email);
+        $this->travel(301)->seconds();
+        $this->post('/forgot-password', $payload)->assertSessionHasErrors('security_answer');
+        $payload = $this->challengePayload($user->email);
+        $this->post('/forgot-password', array_replace($payload, ['website' => 'bot.example']))->assertSessionHasErrors('security_answer');
+        $payload = $this->challengePayload($user->email);
+        session()->forget('recovery_challenge');
+        $this->post('/forgot-password', $payload)->assertSessionHasErrors('security_answer');
+        Notification::assertNothingSent();
+        $this->assertDatabaseCount('password_reset_tokens', 0);
+    }
+
+    public function test_recovery_email_quota_applies_even_when_client_ip_changes(): void
+    {
+        $user = $this->user();
+        for ($i = 1; $i <= 4; $i++) {
+            $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.'.$i]);
+            $this->travel(61)->seconds();
+            $this->recover($user->email)->assertSessionHas('status', AccountRecoveryController::RESET_SENT);
+        }
+        Notification::assertSentToTimes($user, ResetPassword::class, 3);
+    }
+
+    public function test_turnstile_checks_server_response_hostname_action_and_token_replay(): void
+    {
+        config(['security.recovery_verification' => 'turnstile', 'security.turnstile.site_key' => 'test-site', 'security.turnstile.secret_key' => 'test-secret']);
+        $user = $this->user();
+        // Use a mutable response holder so each request exercises actual server verification.
+        $holder = new \ArrayObject(['response' => ['success' => false]]);
+        \Illuminate\Support\Facades\Http::fake(fn () => \Illuminate\Support\Facades\Http::response($holder['response'], 200));
+        foreach ([['success' => false], ['success' => true, 'hostname' => 'wrong.example', 'action' => 'password_reset'], ['success' => true, 'hostname' => parse_url(config('app.url'), PHP_URL_HOST), 'action' => 'wrong']] as $index => $response) {
+            $holder['response'] = $response;
+            $payload = $this->challengePayload($user->email);
+            $payload['cf-turnstile-response'] = 'token-'.$index;
+            $this->post('/forgot-password', $payload)->assertSessionHasErrors('security_answer');
+        }
+        Notification::assertNothingSent();
+        $holder['response'] = ['success' => true, 'hostname' => parse_url(config('app.url'), PHP_URL_HOST), 'action' => 'password_reset'];
+        $payload = $this->challengePayload($user->email); $payload['cf-turnstile-response'] = 'valid-token';
+        $this->post('/forgot-password', $payload)->assertSessionHas('status', AccountRecoveryController::RESET_SENT);
+        $payload = $this->challengePayload($user->email); $payload['cf-turnstile-response'] = 'valid-token';
+        $this->post('/forgot-password', $payload)->assertSessionHasErrors('security_answer');
+        Notification::assertSentToTimes($user, ResetPassword::class, 1);
+    }
+
+    public function test_production_cannot_use_development_challenge(): void
+    {
+        $this->app['env'] = 'production';
+        $this->get('/forgot-password')->assertStatus(503)->assertSee('安全驗證服務尚未就緒');
+        Notification::assertNothingSent();
     }
 }

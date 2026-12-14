@@ -10,6 +10,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Cache;
+use App\Services\RecoveryVerification;
 use Illuminate\Support\Str;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
@@ -44,19 +47,29 @@ class AccountRecoveryController
         return back()->with('status', '已重新寄送驗證郵件，請檢查信箱與垃圾郵件。');
     }
 
-    public function forgot() { return view('auth.forgot-password'); }
+    public function forgot(Request $request, RecoveryVerification $verification)
+    {
+        return response()->view('auth.forgot-password', ['challenge' => $verification->issue($request)])
+            ->header('Cache-Control', 'no-store, private');
+    }
 
-    public function sendReset(Request $request)
+    public function sendReset(Request $request, RecoveryVerification $verification)
     {
         $this->normalizeEmail($request);
         $data = $request->validate(['email' => ['required', 'string', 'email:rfc', 'max:254']]);
+        $verification->validate($request);
+        $emailKey = 'recovery-email:'.hash('sha256', $data['email']);
         // Keep the same public response for unknown addresses and broker throttling.
         try {
-            Password::sendResetLink($data);
+            Cache::lock('recovery-send:'.hash('sha256', $data['email']), 30)->get(function () use ($emailKey, $data): void {
+                if (RateLimiter::tooManyAttempts($emailKey, 3)) return;
+                RateLimiter::hit($emailKey, 3600);
+                Password::sendResetLink($data);
+            });
         } catch (TransportExceptionInterface $exception) {
             Log::error('Password reset mail transport failed. Check server mail configuration.');
         }
-        return back()->with('status', self::RESET_SENT);
+        return redirect()->route('password.request')->with('status', self::RESET_SENT)->with('recovery_retry_at', now()->addSeconds(60)->timestamp);
     }
 
     public function resetForm(Request $request, string $token)

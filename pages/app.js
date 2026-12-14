@@ -60,3 +60,7 @@ window.addEventListener('pageshow',event=>{if(event.persisted&&$('#upload-form')
 window.addEventListener('beforeunload',event=>{if(uploadDirty){event.preventDefault();event.returnValue='';}});
 
 
+
+// Recovery cooldown is presentation only; the server independently validates challenges and limits mail.
+const recoveryButton=document.querySelector('[data-recovery-submit]');
+if(recoveryButton){const label=recoveryButton.querySelector('[data-recovery-label]');const until=Number(recoveryButton.dataset.cooldownUntil)*1000;const update=()=>{const seconds=Math.max(0,Math.ceil((until-Date.now())/1000));recoveryButton.disabled=seconds>0;if(label)label.textContent=seconds>0?`請稍候 ${seconds} 秒後再申請`:'寄送密碼重設連結';return seconds;};if(update()>0){const interval=setInterval(()=>{if(update()===0)clearInterval(interval);},1000);}}
