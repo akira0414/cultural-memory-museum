@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
 Schedule::command('auth:clear-resets')->daily();
+Schedule::command('sanctum:prune-expired --hours=24')->daily();
 
 Artisan::command('museum:admin {email : 已註冊會員的電子郵件}', function (): int {
     $user = User::where('email', mb_strtolower($this->argument('email')))->first();

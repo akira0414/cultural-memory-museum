@@ -8,7 +8,16 @@ use Illuminate\Notifications\Notifiable;
 
 class User extends Authenticatable implements \Illuminate\Contracts\Auth\MustVerifyEmail
 {
-    use Notifiable;
+    use Notifiable, \Laravel\Sanctum\HasApiTokens;
+
+    protected static function booted(): void
+    {
+        static::updated(function (self $user): void {
+            if ($user->wasChanged('password')) {
+                $user->tokens()->delete();
+            }
+        });
+    }
 
     public function sendEmailVerificationNotification(): void
     {

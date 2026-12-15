@@ -58,17 +58,19 @@ class CollectionRepository
         $image = $item->is_demo ? ($demo['image'] ?? 'images/collection-'.($demo['id'] ?? $fallback).'.svg')
             : ($media && $item->media_type === '照片' ? route('media.preview', $media) : 'images/placeholder-'.($item->media_type ?? '文檔').'.svg');
         return [
-            'id' => $item->id, 'title' => $item->title, 'type' => $item->media_type ?? '未標註',
-            'year' => $item->year_start, 'year_label' => $item->period_text ?: ($item->year_start ?: '年代未標註'),
-            'place' => $item->place ?: '地點未標註', 'desc' => $item->description ?? '', 'notes' => $item->notes ?? '',
-            'person' => $item->is_demo ? ($demo['person'] ?? '示範提供者') : ($item->user?->name ?? '未標註'),
-            'event' => $item->event ?: '未標註', 'people' => $item->people ?: '未標註',
-            'topic' => $item->keywords[0] ?? ($item->category ?: '文化記憶'), 'keywords' => $item->keywords ?? [],
+            'id' => $item->id, 'title' => $item->title, 'type' => $item->media_type ?? __('未標註'),
+            'year' => $item->year_start, 'year_label' => $item->is_demo && $item->period_text === $item->year_start.' 年（示例）'
+                ? __(':year 年（示例）', ['year' => $item->year_start])
+                : ($item->period_text ?: ($item->year_start ?: __('年代未標註'))),
+            'place' => $item->place ?: __('地點未標註'), 'desc' => $item->description ?? '', 'notes' => $item->notes ?? '',
+            'person' => $item->is_demo ? ($demo['person'] ?? __('示範提供者')) : ($item->user?->name ?? __('未標註')),
+            'event' => $item->event ?: __('未標註'), 'people' => $item->people ?: __('未標註'),
+            'topic' => $item->keywords[0] ?? ($item->category ?: __('文化記憶')), 'keywords' => $item->keywords ?? [],
             'image' => $image, 'duration' => $item->is_demo ? ($demo['duration'] ?? '') : '',
-            'source' => $item->source ?: '未標註', 'license' => $item->license ?: '授權待確認',
+            'source' => $item->source ?: __('未標註'), 'license' => $item->license ?: __('授權待確認'),
             'is_demo' => $item->is_demo, 'status' => $item->status, 'status_label' => ArchiveItem::STATUSES[$item->status],
-            'recorder' => $item->recorder ?: '未標註', 'interviewer' => $item->interviewer ?: '不適用',
-            'interviewDate' => $item->interview_date?->format('Y-m-d') ?? '不適用',
+            'recorder' => $item->recorder ?: __('未標註'), 'interviewer' => $item->interviewer ?: __('不適用'),
+            'interviewDate' => $item->interview_date?->format('Y-m-d') ?? __('不適用'),
             'quantity' => $item->quantity, 'media' => $media,
             'preview_url' => $media && !in_array($media->extension, ['txt', 'docx'], true) ? route('media.preview', $media) : null,
         ];

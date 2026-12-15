@@ -18,15 +18,15 @@ class CollectionWriter
     {
         $info = $file ? $this->inspector->inspect($file) : null;
         if ($info && !empty($data['type']) && $info['type'] !== $data['type']) {
-            throw ValidationException::withMessages(['type' => '資料類型與檔案實際內容不符。']);
+            throw ValidationException::withMessages(['type' => __('資料類型與檔案實際內容不符。')]);
         }
         if ($existing && !$existing->editableBy($user)) abort(403);
         if (!$file && $existing?->media && !empty($data['type']) && $existing->media_type !== $data['type']) {
-            throw ValidationException::withMessages(['type' => '變更資料類型時請重新選擇對應檔案。']);
+            throw ValidationException::withMessages(['type' => __('變更資料類型時請重新選擇對應檔案。')]);
         }
         $keywords = array_values(array_unique(array_filter(array_map('trim', preg_split('/[,，\n]/u', $data['keywords'] ?? '')))));
         if (count($keywords) > 20 || collect($keywords)->contains(fn ($tag) => mb_strlen($tag) > 40)) {
-            throw ValidationException::withMessages(['keywords' => '最多 20 個關鍵字，每個最多 40 字。']);
+            throw ValidationException::withMessages(['keywords' => __('最多 20 個關鍵字，每個最多 40 字。')]);
         }
         $path = $file ? Storage::disk('local')->putFileAs('originals', $file, Str::uuid().'.'.$info['extension']) : null;
         $oldPath = null;

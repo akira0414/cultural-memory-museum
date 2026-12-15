@@ -6,7 +6,8 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\RateLimiter;
+use App\Support\LoginHelper;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Illuminate\Support\Str;
 use App\Support\PasswordRules;
 use Illuminate\Auth\Events\Registered;
@@ -15,13 +16,29 @@ use Illuminate\View\View;
 
 class AuthController
 {
+    /**
+     * 顯示登入表單，並在 query string 中包含 next=upload 時，將下一步導向設定為上傳頁面。
+     * @throws \Illuminate\Validation\ValidationException
+     * @return \Illuminate\View\View
+     */
     public function loginForm(Request $request): View
     {
         if ($request->query('next') === 'upload') $request->session()->put('url.intended', route('upload'));
         return view('auth.login');
     }
+
+    /**
+     * 顯示註冊表單。
+     * @throws \Illuminate\Validation\ValidationException
+     * @return \Illuminate\View\View
+     */
     public function registerForm(): View { return view('auth.register'); }
 
+    /**
+     * 處理使用者註冊，並在成功後登入使用者，若驗證郵件寄送失敗，會提示使用者稍後重新寄送。
+     * @throws \Illuminate\Validation\ValidationException
+     * @return \Illuminate\Http\RedirectResponse
+     */
     public function register(Request $request): RedirectResponse
     {
         $request->merge(['email' => is_string($request->input('email')) ? Str::lower(trim($request->input('email'))) : $request->input('email')]);
@@ -29,52 +46,61 @@ class AuthController
             'name' => ['required', 'string', 'max:80'],
             'email' => ['required', 'email:rfc', 'max:254', 'unique:users,email'],
             'password' => PasswordRules::confirmed(),
-        ], ['email.unique' => '此電子郵件已註冊。', 'password.confirmed' => '兩次輸入的密碼不一致。'],
-            ['name' => '公開顯示名稱', 'email' => '電子郵件', 'password' => '密碼']);
+        ], ['email.unique' => __('此電子郵件已註冊。'), 'password.confirmed' => __('兩次輸入的密碼不一致。')],
+            ['name' => __('公開顯示名稱'), 'email' => __('電子郵件'), 'password' => __('密碼')]);
         try {
             $user = User::create($data);
         } catch (\Illuminate\Database\UniqueConstraintViolationException $exception) {
-            throw ValidationException::withMessages(['email' => '此電子郵件已註冊。']);
+            throw ValidationException::withMessages(['email' => __('此電子郵件已註冊。')]);
         }
         Auth::login($user);
-        $request->session()->regenerate();
-        $request->session()->put('password_hash_web', Auth::guard()->hashPasswordForCookie($user->getAuthPassword()));
+        $this->refreshSession($request, $user);
         try {
             event(new Registered($user));
         } catch (\Symfony\Component\Mailer\Exception\TransportExceptionInterface $exception) {
             \Illuminate\Support\Facades\Log::error('Verification mail transport failed. Check server mail configuration.');
-            return redirect()->route('verification.notice')->with('status', '帳號已建立，但驗證郵件暫時無法寄出，請稍後重新寄送。');
+            return redirect()->route('verification.notice')->with('status', __('帳號已建立，但驗證郵件暫時無法寄出，請稍後重新寄送。'));
         }
-        return redirect()->route('verification.notice')->with('status', '註冊成功，請使用驗證郵件完成電子郵件驗證。');
+        return redirect()->route('verification.notice')->with('status', __('註冊成功，請使用驗證郵件完成電子郵件驗證。'));
     }
 
+    /**
+     * 顯示登入表單。
+     * @throws \Illuminate\Validation\ValidationException
+     * @return \Illuminate\View\View
+     */
     public function login(Request $request): RedirectResponse
     {
-        $data = $request->validate(['email' => ['required', 'string', 'email', 'max:254'], 'password' => ['required', 'string',
-            function ($attribute, $value, $fail): void { if (strlen($value) > 72) $fail('密碼長度不正確。'); }]]);
-        $data['email'] = Str::lower(trim($data['email']));
-        $key = 'login:'.hash('sha256', $data['email'].'|'.$request->ip());
-        if (RateLimiter::tooManyAttempts($key, 5)) {
-            throw ValidationException::withMessages(['email' => '嘗試次數過多，請於 '.RateLimiter::availableIn($key).' 秒後再試。']);
+        $data = $request->validate(LoginHelper::rules());
+        try {
+            $user = LoginHelper::authenticate($data, $request->ip(), useSession: true);
+        } catch (HttpException $exception) {
+            if (!in_array($exception->getStatusCode(), [401, 429], true)) throw $exception;
+            throw ValidationException::withMessages(['email' => $exception->getMessage()]);
         }
-        if (!Auth::attempt($data)) {
-            RateLimiter::hit($key, 60);
-            throw ValidationException::withMessages(['email' => '電子郵件或密碼不正確。']);
-        }
-        RateLimiter::clear($key);
-        $request->session()->regenerate();
-        $request->session()->put('password_hash_web', Auth::guard()->hashPasswordForCookie(Auth::user()->getAuthPassword()));
-        if (!Auth::user()->hasVerifiedEmail()) {
+        $this->refreshSession($request, $user);
+        if (!$user->hasVerifiedEmail()) {
             $intendedPath = parse_url($request->session()->get('url.intended', ''), PHP_URL_PATH) ?? '';
             if (str_starts_with($intendedPath, '/email/verify/')) return redirect()->intended(route('verification.notice'));
             return redirect()->route('verification.notice');
         }
-        return redirect()->intended(route('member'))->with('status', '已成功登入。');
+        return redirect()->intended(route('member'))->with('status', __('已成功登入。'));
     }
 
+    /**
+     * 登出使用者，並清除 session 與 CSRF token。
+     * @return \Illuminate\Http\RedirectResponse
+     */
     public function logout(Request $request): RedirectResponse
     {
         Auth::logout(); $request->session()->invalidate(); $request->session()->regenerateToken();
-        return redirect()->route('home')->with('status', '已登出。');
+        $request->session()->put('locale', app()->getLocale());
+        return redirect()->route('home')->with('status', __('已登出。'));
+    }
+
+    private function refreshSession(Request $request, User $user): void
+    {
+        $request->session()->regenerate();
+        $request->session()->put('password_hash_web', Auth::guard()->hashPasswordForCookie($user->getAuthPassword()));
     }
 }

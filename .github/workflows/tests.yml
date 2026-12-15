@@ -1,17 +1,57 @@
-name: Laravel Tests
+name: Laravel CI and Pages CD
 on: [push, pull_request, workflow_dispatch]
+
 permissions:
   contents: read
+
+concurrency:
+  group: museum-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
           extensions: pdo_sqlite, fileinfo, mbstring, zip, dom, xml, intl
+          tools: composer:v2
           coverage: none
-      - run: composer install --no-interaction --prefer-dist
+      - run: composer validate --strict
+      - name: Check PHP syntax
+        run: git ls-files -z '*.php' ':!*.blade.php' | xargs -0 php -l
+      - run: composer install --no-interaction --prefer-dist --no-progress
       - run: php vendor/bin/phpunit --no-progress
+      - name: Build static demo from an empty directory
+        run: |
+          mv pages "$RUNNER_TEMP/pages-source"
+          mkdir pages
+          cp "$RUNNER_TEMP/pages-source/"{pages.css,pages.js} pages/
+          export APP_KEY="base64:$(openssl rand -base64 32)"
+          php scripts/build-pages.php "$GITHUB_REPOSITORY"
       - run: php scripts/check-pages.php
+      - uses: actions/upload-pages-artifact@v5
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          path: pages
+
+  deploy:
+    needs: tests
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy verified demo
+        id: deployment
+        uses: actions/deploy-pages@v5

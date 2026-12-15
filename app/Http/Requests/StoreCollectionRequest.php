@@ -36,12 +36,12 @@ class StoreCollectionRequest extends FormRequest
     }
     public function attributes(): array
     {
-        return ['title' => '資料名稱', 'type' => '資料類型', 'media_file' => '檔案', 'quantity' => '數量',
-            'source' => '資料來源', 'agreement' => '權利確認', 'license' => '授權', 'year_start' => '起始年份', 'year_end' => '結束年份'];
+        return ['title' => __('資料名稱'), 'type' => __('資料類型'), 'media_file' => __('檔案'), 'quantity' => __('數量'),
+            'source' => __('資料來源'), 'agreement' => __('權利確認'), 'license' => __('授權'), 'year_start' => __('起始年份'), 'year_end' => __('結束年份')];
     }
     public function messages(): array
     {
-        return ['required' => '請填寫 :attribute。', 'media_file.max' => '檔案不可超過 100 MB。',
-            'license.not_in' => '授權待確認的資料只能存為草稿。', 'agreement.accepted' => '送審前請確認權利與授權。'];
+        return ['required' => __('請填寫 :attribute。'), 'media_file.max' => __('檔案不可超過 100 MB。'),
+            'license.not_in' => __('授權待確認的資料只能存為草稿。'), 'agreement.accepted' => __('送審前請確認權利與授權。')];
     }
 }

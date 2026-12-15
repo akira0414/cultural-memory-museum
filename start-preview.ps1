@@ -1,11 +1,16 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 Push-Location -LiteralPath $PSScriptRoot
 try {
     $phpCommand = Get-Command php -ErrorAction SilentlyContinue
     $localPhp = Join-Path $PSScriptRoot '../../work/php/php.exe'
     if ($phpCommand) { $museumPhp = $phpCommand.Source }
     elseif (Test-Path -LiteralPath $localPhp) { $museumPhp = (Resolve-Path -LiteralPath $localPhp).Path }
-    else { throw '請先安裝 PHP 8.4，並將 php 加入 PATH。詳見 README.md。' }
+    else { throw '請先安裝 PHP 8.4.1 以上，並將 php 加入 PATH。詳見 README.md。' }
+
+    $phpVersionId = & $museumPhp -n -r 'echo PHP_VERSION_ID;'
+    if ($LASTEXITCODE -ne 0 -or $phpVersionId -notmatch '^\d+$' -or [int]$phpVersionId -lt 80401) {
+        throw "此專案需要 PHP 8.4.1 以上。目前使用：$museumPhp。請更新 PATH 後重新開啟 PowerShell。"
+    }
 
     if (-not (Test-Path -LiteralPath 'vendor/autoload.php')) {
         $composerCommand = Get-Command composer -ErrorAction SilentlyContinue

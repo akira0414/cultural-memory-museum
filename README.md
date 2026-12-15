@@ -44,7 +44,15 @@ GitHub Pages 無法執行 PHP 或資料庫後端；因此不把本機資料庫�
 php scripts/build-pages.php akira0414/cultural-memory-museum
 ```
 
-推送 `main` 的 `pages/` 變更後，GitHub Actions 會部署 Pages。首次設定在儲存庫 **Settings → Pages → Source → GitHub Actions**。
+## CI/CD
+
+[GitHub Actions 工作流程](.github/workflows/tests.yml) 會在每次推送、Pull Request 和手動執行時，使用 PHP 8.4 驗證 Composer 設定、檢查 PHP 語法、依鎖檔安裝套件並執行 PHPUnit。接著以記憶體 SQLite 重建展示版，檢查本機連結、示範資料及禁止發布的檔案。
+
+只有推送至 `main` 或手動選取 `main` 且所有檢查通過時，才會將同一次執行產生的靜態檔案部署到 GitHub Pages。其他分支及 Pull Request 只做驗證。Laravel 後端與資料庫不會部署。
+
+- 首次啟用請在儲存庫 **Settings → Pages → Source** 選擇 **GitHub Actions**。
+- 手動重新發布請到 **Actions → Laravel CI and Pages CD → Run workflow** 選取 `main`。
+- CI 只保留 `pages/pages.css` 和 `pages/pages.js` 兩個展示專用原始檔。其他展示內容請修改 Blade 範本、`resources/data/`、`public/` 或匯出腳本，直接修改產生的 HTML 不會發布。
 
 ## 系統架構
 
@@ -221,7 +229,7 @@ php vendor/bin/phpunit --no-progress
 
 涵蓋註冊雜湊、登入／登出、驗證連結正確與過期、郵件重新寄送、密碼重設時效及一次性、舊登入撤銷、實際檔案儲存、擁有權、審核公開、搜尋分頁、格式拒絕及交易失敗清理。
 
-另以真實本機 HTTP、Cookie、CSRF、multipart 與 log 郵件驗證完整帳號及投稿流程。GitHub Actions 在 Push／Pull Request 執行 PHPUnit；Pages workflow 只部署 `pages/` 靜態資源。
+另以真實本機 HTTP、Cookie、CSRF、multipart 與 log 郵件驗證完整帳號及投稿流程。
 
 ## 專案結構
 

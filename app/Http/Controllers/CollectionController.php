@@ -5,18 +5,23 @@ namespace App\Http\Controllers;
 use App\Services\CollectionRepository;
 use App\Models\ArchiveItem;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rule;
+use App\Support\CollectionFilters;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class CollectionController
 {
     public function __construct(private CollectionRepository $collections) {}
 
+    /**
+     * 顯示首頁，包含最新的 8 筆檔案與檔案總數。
+     * @throws \Illuminate\Validation\ValidationException
+     * @return \Illuminate\View\View
+     */
     public function home(Request $request): View
     {
         $type = $request->query('type', '');
-        $type = is_string($type) && in_array($type, ['照片', '影片', '文檔', '音檔'], true) ? $type : '';
+        $type = is_string($type) && in_array($type, ArchiveItem::TYPES, true) ? $type : '';
 
         return view('home', [
             'items' => $this->collections->query(['type' => $type])->limit(8)->get()->map(fn ($item) => $this->collections->present($item)),
@@ -25,28 +30,21 @@ class CollectionController
         ]);
     }
 
+    /**
+     * 顯示檔案列表，支援搜尋、篩選與排序。
+     * @throws \Illuminate\Validation\ValidationException
+     * @throws \Symfony\Component\HttpKernel\Exception\HttpException
+     * @return \Illuminate\View\View
+     */
     public function index(Request $request): View
     {
-        $validator = Validator::make($request->query(), [
-            'q' => ['nullable', 'string', 'max:200'],
-            'type' => ['nullable', Rule::in(['照片', '影片', '文檔', '音檔'])],
-            'era' => ['nullable', 'integer', 'min:1000', 'max:2090', 'multiple_of:10'],
-            'place' => ['nullable', 'string', 'max:200'],
-            'sort' => ['nullable', Rule::in(['default', 'year-desc', 'year-asc', 'title'])],
-            'yearFrom' => ['nullable', 'integer', 'min:1000', 'max:2100'],
-            'yearTo' => ['nullable', 'integer', 'min:1000', 'max:2100'],
-            'page' => ['nullable', 'integer', 'min:1', 'max:100000'],
-        ]);
-
-        if ($validator->fails()) {
-            abort(422, '搜尋條件格式不正確，請清除條件後重試。');
+        try {
+            $filters = CollectionFilters::validate($request->query());
+        } catch (ValidationException) {
+            abort(422, __('搜尋條件格式不正確，請清除條件後重試。'));
         }
 
-        $filters = array_map(fn ($value) => $value ?? '', $validator->validated());
-        $filters = array_merge(['q' => '', 'type' => '', 'era' => '', 'place' => '', 'sort' => 'default', 'yearFrom' => '', 'yearTo' => ''], $filters);
-        abort_if($filters['yearFrom'] !== '' && $filters['yearTo'] !== '' && (int) $filters['yearFrom'] > (int) $filters['yearTo'], 422);
-
-        $pagination = $this->collections->query($filters)->paginate(24)->withQueryString();
+        $pagination = $this->collections->query($filters)->paginate(CollectionFilters::PAGE_SIZE)->withQueryString();
         return view('collections.index', [
             'items' => $pagination->getCollection()->map(fn ($item) => $this->collections->present($item)),
             'filters' => $filters,
@@ -58,6 +56,11 @@ class CollectionController
         ]);
     }
 
+    /**
+     * 顯示單一檔案的詳細頁面，包含檔案資訊、相關檔案與文字預覽。
+     * @throws \Symfony\Component\HttpKernel\Exception\HttpException
+     * @return \Illuminate\View\View
+     */
     public function show(Request $request, int $id): View
     {
         $item = $this->collections->find($id, $request->user());
@@ -76,8 +79,8 @@ class CollectionController
 
         if (!$item['is_demo']) {
             $text = $item['media']?->preview_text ?? '';
-            $chunks = $text === '' ? ['此文件沒有可擷取的文字內容。'] : mb_str_split($text, 3000);
-            $documents = array_map(fn ($chunk) => ['文字閱讀預覽', $chunk, '文字預覽最多節錄 20,000 字；完整檔案由投稿者與管理員管理。'], $chunks);
+            $chunks = $text === '' ? [__('此文件沒有可擷取的文字內容。')] : mb_str_split($text, 3000);
+            $documents = array_map(fn ($chunk) => [__('文字閱讀預覽'), $chunk, __('文字預覽最多節錄 20,000 字；完整檔案由投稿者與管理員管理。')], $chunks);
         }
         abort_if($page > count($documents), 404);
 
