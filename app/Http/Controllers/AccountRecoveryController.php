@@ -18,7 +18,7 @@ use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class AccountRecoveryController
 {
-    public const RESET_SENT = '若此電子郵件已註冊，我們會寄出密碼重設連結。請檢查信箱與垃圾郵件，並稍候 60 秒再申請。';
+    public const RESET_SENT = 'auth.reset_sent';
 
     /**
      * 顯示電子郵件驗證通知頁面，若使用者已驗證則導向會員頁面。
@@ -41,7 +41,7 @@ class AccountRecoveryController
         if (str_starts_with(parse_url($request->session()->get('url.intended', ''), PHP_URL_PATH) ?? '', '/email/verify')) {
             $request->session()->forget('url.intended');
         }
-        return redirect()->intended(route('member'))->with('status', __('電子郵件驗證完成，現在可以分享你的記憶。'));
+        return redirect()->intended(route('member'))->with('status', __('auth.verified'));
     }
 
     /**
@@ -56,9 +56,9 @@ class AccountRecoveryController
             $request->user()->sendEmailVerificationNotification();
         } catch (TransportExceptionInterface $exception) {
             Log::error('Verification mail transport failed. Check server mail configuration.');
-            return back()->with('status', __('驗證郵件暫時無法寄出，請稍後再試。'));
+            return back()->with('status', __('auth.verification_failed'));
         }
-        return back()->with('status', __('已重新寄送驗證郵件，請檢查信箱與垃圾郵件。'));
+        return back()->with('status', __('auth.verification_sent'));
     }
 
     /**
@@ -127,17 +127,17 @@ class AccountRecoveryController
             'email' => ['required', 'string', 'email:rfc', 'max:254'],
             'token' => ['required', 'string', 'max:256'],
             'password' => PasswordRules::confirmed(),
-        ], ['password.confirmed' => __('兩次輸入的密碼不一致。')], ['email' => __('電子郵件'), 'password' => __('密碼')]);
+        ], ['password.confirmed' => __('auth.password_mismatch')], ['email' => __('auth.email'), 'password' => __('auth.password')]);
         $status = Password::reset($data, function (User $user, string $password): void {
             $user->forceFill(['password' => Hash::make($password), 'remember_token' => Str::random(60)])->save();
             event(new PasswordReset($user));
         });
         if ($status !== Password::PasswordReset) {
-            return back()->withErrors(['email' => __('密碼重設連結無效或已過期，請重新申請。')])->withInput($request->only('email'));
+            return back()->withErrors(['email' => __('auth.reset_expired')])->withInput($request->only('email'));
         }
         $request->session()->invalidate();
         $request->session()->regenerateToken();
-        return redirect()->route('login')->with('status', __('密碼已更新，請使用新密碼登入。其他已登入的工作階段將失效。'));
+        return redirect()->route('login')->with('status', __('auth.password_updated'));
     }
 
     /**

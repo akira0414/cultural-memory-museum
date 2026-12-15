@@ -44,14 +44,14 @@ function exportPage(string $url, string $filename): void {
     $html = $response->getContent();
     $html = preg_replace_callback('/\b(href|src|action|poster|data-src|data-page-url)="([^"]*)"/',
         fn ($m) => $m[1].'="'.htmlspecialchars(pageUrl(html_entity_decode($m[2], ENT_QUOTES | ENT_HTML5)), ENT_QUOTES).'"', $html);
-    $banner = '<aside class="pages-banner" aria-label="'.__('展示版說明').'">'.__('GitHub Pages 靜態展示 · 僅使用虛構館藏 ·').' <a href="participate.html">'.__('會員與投稿功能說明').'</a></aside>';
+    $banner = '<aside class="pages-banner" aria-label="'.__('pages.banner_label').'">'.__('pages.banner').' <a href="participate.html">'.__('pages.participation_link').'</a></aside>';
     $html = str_replace('<main id="main"', $banner.'<main id="main"', $html);
     $html = str_replace('</head>', '<link rel="stylesheet" href="pages.css"></head>', $html);
     $html = str_replace('</body>', '<script src="pages.js" defer></script></body>', $html);
-    $html = str_replace('Laravel · 會員投稿與數位典藏資料庫', 'GitHub Pages · Laravel 介面靜態展示', $html);
+    $html = str_replace(__('common.footer_note'), __('pages.footer'), $html);
     if ($filename === 'participate.html') {
-        $html = preg_replace('~<main id="main".*?</main>~s', '<main id="main" tabindex="-1"><section class="container section"><div class="eyebrow">LARAVEL APPLICATION</div><h1>'.__('一起保存文化記憶').'</h1><div class="login-panel"><h2>'.__('會員與投稿功能').'</h2><p>'.__('目前瀏覽的是 GitHub Pages 靜態展示，可搜尋示範館藏、放大圖片、播放示範影音及閱讀文檔。').'</p><p>'.__('真正的註冊、電子郵件驗證、登入、密碼重設、上傳及管理員審核，已在 Laravel 程式中實作，需於 PHP 伺服器執行。').'</p><p class="notice">'.__('此展示頁不收集帳號、密碼或投稿檔案。').'</p><a class="button teal full" href="https://github.com/OWNER/cultural-memory-museum#快速開始">'.__('查看原始碼與啟動方式').'</a><p><a href="collections.html">'.__('繼續探索示範館藏').' →</a></p></div></section></main>', $html);
-        $html = str_replace(__('會員登入').'｜', __('參與方式').'｜', $html);
+        $html = preg_replace('~<main id="main".*?</main>~s', '<main id="main" tabindex="-1"><section class="container section"><div class="eyebrow">LARAVEL APPLICATION</div><h1>'.__('pages.title').'</h1><div class="login-panel"><h2>'.__('pages.membership').'</h2><p>'.__('pages.intro').'</p><p>'.__('pages.features').'</p><p class="notice">'.__('pages.privacy').'</p><a class="button teal full" href="https://github.com/OWNER/cultural-memory-museum#快速開始">'.__('pages.source').'</a><p><a href="collections.html">'.__('pages.browse').' →</a></p></div></section></main>', $html);
+        $html = str_replace(__('auth.login_title').'｜', __('pages.participation').'｜', $html);
         $html = str_replace('OWNER/cultural-memory-museum', $repository, $html);
     }
     $html = str_replace('<body ', '<body data-static ', $html);

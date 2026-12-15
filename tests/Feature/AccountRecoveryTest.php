@@ -128,15 +128,15 @@ class AccountRecoveryTest extends TestCase
         $this->get('/login')->assertOk()->assertSee('忘記密碼');
         $this->get('/forgot-password')->assertOk();
         $this->recover(strtoupper($user->email))
-            ->assertRedirect('/forgot-password')->assertSessionHas('status', AccountRecoveryController::RESET_SENT);
+            ->assertRedirect('/forgot-password')->assertSessionHas('status', __(AccountRecoveryController::RESET_SENT));
         $token = null;
         Notification::assertSentTo($user, ResetPassword::class, function ($notification) use (&$token) { $token = $notification->token; return true; });
         $row = DB::table('password_reset_tokens')->where('email', $user->email)->first();
         $this->assertNotSame($token, $row->token);
         $this->assertTrue(Hash::check($token, $row->token));
-        $this->recover($user->email)->assertSessionHas('status', AccountRecoveryController::RESET_SENT);
+        $this->recover($user->email)->assertSessionHas('status', __(AccountRecoveryController::RESET_SENT));
         Notification::assertSentToTimes($user, ResetPassword::class, 1);
-        $this->recover('unknown@example.test')->assertSessionHas('status', AccountRecoveryController::RESET_SENT);
+        $this->recover('unknown@example.test')->assertSessionHas('status', __(AccountRecoveryController::RESET_SENT));
         $this->assertDatabaseCount('password_reset_tokens', 1);
         $this->post('/forgot-password', ['email' => 'wrong'])->assertSessionHasErrors('email');
     }
@@ -248,7 +248,7 @@ class AccountRecoveryTest extends TestCase
         $this->post('/forgot-password', $payload)->assertSessionHasErrors('security_answer');
         Notification::assertNothingSent();
         $payload = $this->challengePayload($user->email);
-        $this->post('/forgot-password', $payload)->assertSessionHas('status', AccountRecoveryController::RESET_SENT);
+        $this->post('/forgot-password', $payload)->assertSessionHas('status', __(AccountRecoveryController::RESET_SENT));
         $this->post('/forgot-password', $payload)->assertSessionHasErrors('security_answer');
         Notification::assertSentToTimes($user, ResetPassword::class, 1);
     }
@@ -276,7 +276,7 @@ class AccountRecoveryTest extends TestCase
         for ($i = 1; $i <= 4; $i++) {
             $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.'.$i]);
             $this->travel(61)->seconds();
-            $this->recover($user->email)->assertSessionHas('status', AccountRecoveryController::RESET_SENT);
+            $this->recover($user->email)->assertSessionHas('status', __(AccountRecoveryController::RESET_SENT));
         }
         Notification::assertSentToTimes($user, ResetPassword::class, 3);
     }
@@ -297,7 +297,7 @@ class AccountRecoveryTest extends TestCase
         Notification::assertNothingSent();
         $holder['response'] = ['success' => true, 'hostname' => parse_url(config('app.url'), PHP_URL_HOST), 'action' => 'password_reset'];
         $payload = $this->challengePayload($user->email); $payload['cf-turnstile-response'] = 'valid-token';
-        $this->post('/forgot-password', $payload)->assertSessionHas('status', AccountRecoveryController::RESET_SENT);
+        $this->post('/forgot-password', $payload)->assertSessionHas('status', __(AccountRecoveryController::RESET_SENT));
         $payload = $this->challengePayload($user->email); $payload['cf-turnstile-response'] = 'valid-token';
         $this->post('/forgot-password', $payload)->assertSessionHasErrors('security_answer');
         Notification::assertSentToTimes($user, ResetPassword::class, 1);

@@ -34,7 +34,7 @@ class ModerationController
         $data = $request->validate(['decision' => ['required', Rule::in(['approve', 'reject'])], 'review_note' => ['required_if:decision,reject', 'nullable', 'string', 'max:1000']]);
         DB::transaction(function () use ($request, $item, $data): void {
             $locked = ArchiveItem::lockForUpdate()->findOrFail($item->id);
-            abort_unless($locked->status === 'pending', 409, __('此投稿的狀態已變更，請重新整理。'));
+            abort_unless($locked->status === 'pending', 409, __('admin.conflict'));
             if ($data['decision'] === 'approve') abort_unless($locked->media && $locked->rights_confirmed
                 && in_array($locked->license, array_slice(ArchiveItem::LICENSES, 0, 3), true)
                 && \Illuminate\Support\Facades\Storage::disk('local')->exists($locked->media->path), 422);
@@ -42,6 +42,6 @@ class ModerationController
                 'published_at' => $data['decision'] === 'approve' ? now() : null,
                 'reviewed_by' => $request->user()->id, 'review_note' => $data['review_note'] ?? null]);
         });
-        return redirect()->route('admin')->with('status', $data['decision'] === 'approve' ? __('館藏已發布，可於公開搜尋找到。') : __('投稿已退回補件。'));
+        return redirect()->route('admin')->with('status', $data['decision'] === 'approve' ? __('admin.published') : __('admin.returned'));
     }
 }

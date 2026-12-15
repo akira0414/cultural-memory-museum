@@ -15,7 +15,35 @@ class ArchiveItem extends Model
         'CC BY-NC 4.0（姓名標示－非商業性）',
         '授權尚待確認（正式版不公開）',
     ];
-    public const STATUSES = ['draft' => '草稿', 'pending' => '待審核', 'published' => '已發布', 'rejected' => '待補件'];
+    public const STATUSES = [
+        'draft' => 'collection.status_draft',
+        'pending' => 'collection.status_pending',
+        'published' => 'collection.status_published',
+        'rejected' => 'collection.status_rejected',
+    ];
+
+    // Form values and stored metadata stay in their original language.
+    public const TYPE_KEYS = [
+        '照片' => 'collection.photo',
+        '影片' => 'collection.video',
+        '文檔' => 'collection.document',
+        '音檔' => 'collection.audio',
+    ];
+
+    public static function optionLabel(?string $value): string
+    {
+        $key = self::TYPE_KEYS[$value] ?? match ($value) {
+            '請選擇' => 'upload.choose',
+            '同意公開瀏覽，其他利用須另行取得授權' => 'collection.license_view_only',
+            'CC BY 4.0（姓名標示）' => 'collection.license_by',
+            'CC BY-NC 4.0（姓名標示－非商業性）' => 'collection.license_by_nc',
+            '授權尚待確認（正式版不公開）' => 'collection.license_unconfirmed',
+            '僅供本網站概念展示' => 'collection.demo_license',
+            default => null,
+        };
+
+        return $key ? __($key) : (string) $value;
+    }
 
     protected $guarded = ['id'];
 

@@ -46,12 +46,12 @@ class AuthController
             'name' => ['required', 'string', 'max:80'],
             'email' => ['required', 'email:rfc', 'max:254', 'unique:users,email'],
             'password' => PasswordRules::confirmed(),
-        ], ['email.unique' => __('此電子郵件已註冊。'), 'password.confirmed' => __('兩次輸入的密碼不一致。')],
-            ['name' => __('公開顯示名稱'), 'email' => __('電子郵件'), 'password' => __('密碼')]);
+        ], ['email.unique' => __('auth.email_taken'), 'password.confirmed' => __('auth.password_mismatch')],
+            ['name' => __('auth.display_name'), 'email' => __('auth.email'), 'password' => __('auth.password')]);
         try {
             $user = User::create($data);
         } catch (\Illuminate\Database\UniqueConstraintViolationException $exception) {
-            throw ValidationException::withMessages(['email' => __('此電子郵件已註冊。')]);
+            throw ValidationException::withMessages(['email' => __('auth.email_taken')]);
         }
         Auth::login($user);
         $this->refreshSession($request, $user);
@@ -59,9 +59,9 @@ class AuthController
             event(new Registered($user));
         } catch (\Symfony\Component\Mailer\Exception\TransportExceptionInterface $exception) {
             \Illuminate\Support\Facades\Log::error('Verification mail transport failed. Check server mail configuration.');
-            return redirect()->route('verification.notice')->with('status', __('帳號已建立，但驗證郵件暫時無法寄出，請稍後重新寄送。'));
+            return redirect()->route('verification.notice')->with('status', __('auth.registered_mail_failed'));
         }
-        return redirect()->route('verification.notice')->with('status', __('註冊成功，請使用驗證郵件完成電子郵件驗證。'));
+        return redirect()->route('verification.notice')->with('status', __('auth.registered'));
     }
 
     /**
@@ -84,7 +84,7 @@ class AuthController
             if (str_starts_with($intendedPath, '/email/verify/')) return redirect()->intended(route('verification.notice'));
             return redirect()->route('verification.notice');
         }
-        return redirect()->intended(route('member'))->with('status', __('已成功登入。'));
+        return redirect()->intended(route('member'))->with('status', __('auth.logged_in'));
     }
 
     /**
@@ -95,7 +95,7 @@ class AuthController
     {
         Auth::logout(); $request->session()->invalidate(); $request->session()->regenerateToken();
         $request->session()->put('locale', app()->getLocale());
-        return redirect()->route('home')->with('status', __('已登出。'));
+        return redirect()->route('home')->with('status', __('auth.logged_out'));
     }
 
     private function refreshSession(Request $request, User $user): void

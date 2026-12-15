@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', __('無法執行此操作'))
+@section('title', __('errors.forbidden'))
 @section('content')
-<x-page-head title="{{ __('無法執行此操作') }}" eyebrow="ACCESS RESTRICTED" description="{{ __('你沒有這份資料的編輯或審核權限，或投稿已進入審核／公開階段。') }}" /><div class="container section"><a class="button teal" href="{{ route('member') }}">{{ __('返回我的投稿') }}</a></div>
+<x-page-head title="{{ __('errors.forbidden') }}" eyebrow="ACCESS RESTRICTED" description="{{ __('errors.forbidden_description') }}" /><div class="container section"><a class="button teal" href="{{ route('member') }}">{{ __('errors.submissions') }}</a></div>
 @endsection

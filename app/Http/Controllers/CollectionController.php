@@ -41,7 +41,7 @@ class CollectionController
         try {
             $filters = CollectionFilters::validate($request->query());
         } catch (ValidationException) {
-            abort(422, __('搜尋條件格式不正確，請清除條件後重試。'));
+            abort(422, __('search.invalid_filters'));
         }
 
         $pagination = $this->collections->query($filters)->paginate(CollectionFilters::PAGE_SIZE)->withQueryString();
@@ -79,8 +79,8 @@ class CollectionController
 
         if (!$item['is_demo']) {
             $text = $item['media']?->preview_text ?? '';
-            $chunks = $text === '' ? [__('此文件沒有可擷取的文字內容。')] : mb_str_split($text, 3000);
-            $documents = array_map(fn ($chunk) => [__('文字閱讀預覽'), $chunk, __('文字預覽最多節錄 20,000 字；完整檔案由投稿者與管理員管理。')], $chunks);
+            $chunks = $text === '' ? [__('collection.no_text')] : mb_str_split($text, 3000);
+            $documents = array_map(fn ($chunk) => [__('collection.text_preview'), $chunk, __('collection.preview_limit')], $chunks);
         }
         abort_if($page > count($documents), 404);
 

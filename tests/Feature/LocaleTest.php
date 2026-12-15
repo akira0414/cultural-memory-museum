@@ -37,11 +37,23 @@ class LocaleTest extends TestCase
             ->assertSee('value="'.ArchiveItem::LICENSES[0].'"', false)->assertSee('閲覧のみ可');
     }
 
-    public function test_client_translations_are_complete(): void
+    public function test_locales_have_matching_keys_and_client_messages(): void
     {
-        foreach (['en', 'ja'] as $locale) {
-            $messages = json_decode(file_get_contents(lang_path($locale.'.json')), true, flags: JSON_THROW_ON_ERROR);
-            $this->assertSame([], array_diff(config('client_messages'), array_keys($messages)));
+        foreach (glob(lang_path('zh_TW/*.php')) as $file) {
+            $group = basename($file, '.php');
+            if ($group === 'validation') continue; // Laravel supplies its own English rules.
+
+            $keys = array_keys(require $file);
+            foreach (['en', 'ja'] as $locale) {
+                $messages = require lang_path($locale.'/'.$group.'.php');
+                $this->assertEqualsCanonicalizing($keys, array_keys($messages), "$locale/$group");
+            }
+        }
+
+        foreach (['zh_TW', 'en', 'ja'] as $locale) {
+            foreach (config('client_messages') as $key) {
+                $this->assertTrue(app('translator')->hasForLocale($key, $locale), "$locale/$key");
+            }
         }
     }
 }

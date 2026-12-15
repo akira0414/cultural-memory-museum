@@ -47,7 +47,7 @@ class MemberController
     public function store(StoreCollectionRequest $request, CollectionWriter $writer): RedirectResponse
     {
         $item = $writer->save($request->user(), $request->validated(), $request->file('media_file'));
-        return redirect()->route('member')->with('status', $item->status === 'pending' ? __('投稿已儲存並送交審核；通過後會公開。') : __('草稿已儲存，可於我的投稿繼續編輯。'));
+        return redirect()->route('member')->with('status', $item->status === 'pending' ? __('member.submitted') : __('member.saved'));
     }
 
     /**
@@ -61,6 +61,6 @@ class MemberController
     {
         abort_unless($item->editableBy($request->user()), 403);
         $writer->save($request->user(), $request->validated(), $request->file('media_file'), $item);
-        return redirect()->route('member')->with('status', $request->input('intent') === 'submit' ? __('已重新送交審核。') : __('草稿已更新。'));
+        return redirect()->route('member')->with('status', $request->input('intent') === 'submit' ? __('member.resubmitted') : __('member.updated_draft'));
     }
 }

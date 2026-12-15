@@ -1,7 +1,8 @@
 "use strict";
-const messages = JSON.parse(document.getElementById("messages")?.textContent || "{}");
+const translations = JSON.parse(document.getElementById("messages")?.textContent || "{}");
 function translate(key, values = {}) {
-  return (messages[key] ?? key).replace(/:(\w+)/g, (token, name) => values[name] ?? token);
+  const message = Object.hasOwn(translations, key) ? translations[key] : key;
+  return message.replace(/:(\w+)/g, (token, name) => values[name] ?? token);
 }
 
 let hasUnsavedInput = false;
@@ -12,7 +13,7 @@ document.addEventListener("input", (event) => {
 document.getElementById("language")?.addEventListener("change", (event) => {
   const url = new URL(location.href);
   const language = event.target.value;
-  if (hasUnsavedInput && !confirm(translate("切換語言會清除尚未儲存的內容，確定要切換嗎？"))) {
+  if (hasUnsavedInput && !confirm(translate("common.discard_changes"))) {
     event.target.value = event.target.querySelector("[selected]").value;
     return;
   }
@@ -70,9 +71,9 @@ function closeMenu() {
   const nav = $(".header nav");
   nav.classList.remove("open");
   $("#menu-toggle").setAttribute("aria-expanded", "false");
-  $("#menu-toggle").setAttribute("aria-label", translate("展開導覽"));
+  $("#menu-toggle").setAttribute("aria-label", translate("common.open_menu"));
   $("#menu-toggle").innerHTML =
-    uiIcon("menu") + '<span class="sr-only">' + translate(translate("選單")) + '</span>';
+    uiIcon("menu") + '<span class="sr-only">' + translate("common.menu") + '</span>';
 }
 function toast(message) {
   $("#toast").textContent = message;
@@ -127,14 +128,14 @@ function validationErrors(form, draft = false) {
     return false;
   }
   const messages = {
-    title: translate("請填寫資料名稱。"),
-    type: translate("請選擇資料類型。"),
-    quantity: translate("數量請填 1 至 9999 的整數。"),
-    license: translate("請選擇公開授權情況。"),
-    agreement: translate("請勾選示範流程與權利確認。"),
+    title: translate("upload.required_title"),
+    type: translate("upload.required_type"),
+    quantity: translate("upload.invalid_quantity"),
+    license: translate("upload.required_license"),
+    agreement: translate("upload.required_agreement"),
   };
   errors.innerHTML =
-    "<p>" + translate(translate("還有幾個欄位需要確認")) + "</p><ul>" +
+    "<p>" + translate("upload.errors") + "</p><ul>" +
     invalids
       .map((input) => {
         input.setAttribute("aria-invalid", "true");
@@ -143,8 +144,8 @@ function validationErrors(form, draft = false) {
           input.id === "file-input"
             ? input.validationMessage && uploadedFile
               ? input.validationMessage
-              : translate("請選擇一個有效檔案（上限 100 MB）。")
-            : messages[input.name] || translate("請確認欄位內容。");
+              : translate("upload.invalid_file")
+            : messages[input.name] || translate("upload.check_field");
         return `<li><button type="button" data-error-target="${esc(input.id)}">${esc(message)}</button></li>`;
       })
       .join("") +
@@ -190,8 +191,8 @@ function acceptFile(file) {
   if (!type || file.size > 100 * 1024 * 1024) {
     input.value = "";
     preview.textContent = !type
-      ? translate("不支援此檔案類型，請選擇照片、影片、音檔或指定文檔。")
-      : translate("檔案超過 100 MB，請選擇較小的檔案。");
+      ? translate("upload.unsupported")
+      : translate("upload.too_large");
     preview.classList.add("error");
     input.setCustomValidity(preview.textContent);
     input.setAttribute("aria-invalid", "true");
@@ -205,12 +206,12 @@ function acceptFile(file) {
   head.className = "file-preview-head";
   const name = document.createElement("div");
   name.className = "file-preview-info";
-  name.textContent = translate("已選取：:name（:size MB）· 送出表單後才會上傳", { name: file.name, size: (file.size / 1024 / 1024).toFixed(2) });
+  name.textContent = translate("upload.selected_file", { name: file.name, size: (file.size / 1024 / 1024).toFixed(2) });
   const remove = document.createElement("button");
   remove.type = "button";
   remove.className = "remove-file";
   remove.id = "remove-file";
-  remove.setAttribute("aria-label", translate("移除已選檔案"));
+  remove.setAttribute("aria-label", translate("upload.remove_file"));
   remove.innerHTML = uiIcon("close");
   head.append(name, remove);
   preview.append(head);
@@ -219,7 +220,7 @@ function acceptFile(file) {
       type === "照片" ? "img" : type === "影片" ? "video" : "audio",
     );
     el.src = previewURL;
-    if (type === "照片") el.alt = translate("你選取的本機圖片預覽");
+    if (type === "照片") el.alt = translate("upload.image_preview");
     else {
       el.controls = true;
       el.preload = "metadata";
@@ -227,7 +228,7 @@ function acceptFile(file) {
     preview.append(el);
   } else {
     const p = document.createElement("p");
-    p.textContent = translate("文檔已選取；上傳後將提供 PDF 或文字閱讀預覽。");
+    p.textContent = translate("upload.document_selected");
     preview.append(p);
   }
   const form = $("#upload-form");
@@ -264,20 +265,20 @@ document.addEventListener("click", (event) => {
   if (t.id === "menu-toggle") {
     const open = $(".header nav").classList.toggle("open");
     t.setAttribute("aria-expanded", String(open));
-    t.setAttribute("aria-label", open ? translate("收合導覽") : translate("展開導覽"));
+    t.setAttribute("aria-label", open ? translate("common.close_menu") : translate("common.open_menu"));
     t.innerHTML =
-      uiIcon(open ? "close" : "menu") + '<span class="sr-only">' + translate(translate("選單")) + '</span>';
+      uiIcon(open ? "close" : "menu") + '<span class="sr-only">' + translate("common.menu") + '</span>';
   }
   if (t.hasAttribute("data-zoom")) {
     $("#lightbox img").src = t.dataset.src;
-    $("#lightbox img").alt = t.dataset.title + translate("，介面示範圖片");
-    $("#lightbox p").textContent = t.dataset.title + translate(" · 示範影像");
+    $("#lightbox img").alt = t.dataset.title + translate("collection.demo_alt");
+    $("#lightbox p").textContent = t.dataset.title + translate("collection.demo_caption");
     $("#lightbox").showModal();
   }
   if (t.id === "filter-toggle") {
     const open = $("#collection-filters").classList.toggle("open");
     t.setAttribute("aria-expanded", String(open));
-    $("span", t).textContent = open ? translate("收合篩選條件") : translate("展開篩選條件");
+    $("span", t).textContent = open ? translate("search.hide_filters") : translate("search.show_filters");
   }
   if (t.id === "remove-file") removeFile();
   if (t.dataset.errorTarget)
@@ -299,7 +300,7 @@ document.addEventListener("click", (event) => {
     try {
       sessionStorage.setItem("museum-font-scale", textScale.toFixed(1));
     } catch {}
-    toast(translate("字體大小：:size%", { size: Math.round(textScale * 100) }));
+    toast(translate("common.text_size", { size: Math.round(textScale * 100) }));
   }
 });
 document.addEventListener("keydown", (event) => {
@@ -374,7 +375,7 @@ document.addEventListener("input", (event) => {
       to = $("#year-to");
     to.setCustomValidity(
       from.value && to.value && Number(from.value) > Number(to.value)
-        ? translate("結束年份不得早於起始年份。")
+        ? translate("upload.invalid_year")
         : "",
     );
   }
@@ -397,7 +398,7 @@ document.addEventListener("drop", (event) => {
     event.preventDefault();
     zone.classList.remove("dragging");
     if (event.dataTransfer.files.length !== 1) {
-      toast(translate("每次請選擇一個檔案"));
+      toast(translate("upload.one_file"));
       return;
     }
     $("#file-input").files = event.dataTransfer.files;
@@ -457,7 +458,7 @@ if (recoveryButton) {
     recoveryButton.disabled = seconds > 0;
     if (label)
       label.textContent =
-        seconds > 0 ? translate("請稍候 :seconds 秒後再申請", { seconds: seconds }) : translate("寄送密碼重設連結");
+        seconds > 0 ? translate("auth.cooldown", { seconds: seconds }) : translate("auth.send_reset_link");
     return seconds;
   };
   if (update() > 0) {
@@ -480,7 +481,7 @@ if (documentReader) {
 
   function updatePage(index) {
     current = index;
-    const label = translate("第 :page / :total 頁", { page: current + 1, total: slides.length });
+    const label = translate("common.page", { page: current + 1, total: slides.length });
     for (const status of statuses) {
       if (status.textContent !== label) status.textContent = label;
     }
@@ -571,19 +572,19 @@ for (const form of document.querySelectorAll("[data-inline-validation]")) {
   function fieldError(input) {
     const value = input.value;
     if (input.validity.valueMissing || (input.required && !value.trim()))
-      return translate("請填寫此欄位。");
-    if (input.validity.typeMismatch) return translate("請輸入有效的電子郵件地址。");
-    if (input.validity.patternMismatch) return translate("請輸入 1 或 2 位數字。");
-    if (input.validity.tooLong) return translate("請輸入最多 :max 個字元。", { max: input.maxLength });
+      return translate("auth.required");
+    if (input.validity.typeMismatch) return translate("auth.invalid_email");
+    if (input.validity.patternMismatch) return translate("auth.invalid_digits");
+    if (input.validity.tooLong) return translate("auth.max_length", { max: input.maxLength });
     if (input === confirmation && value !== password.value)
-      return translate("兩次輸入的密碼不一致。");
+      return translate("auth.password_mismatch");
     if (input === password && confirmation) {
       if (Array.from(value).length < input.minLength)
-        return translate("密碼至少需要 :min 個字元。", { min: input.minLength });
+        return translate("auth.password_minimum", { min: input.minLength });
       if (!/\p{L}/u.test(value) || !/\p{N}/u.test(value))
-        return translate("密碼須包含字母與數字。");
+        return translate("auth.password_format");
       if (new TextEncoder().encode(value).length > 72)
-        return translate("密碼不得超過 72 個位元組。");
+        return translate("auth.password_bytes");
     }
     return "";
   }

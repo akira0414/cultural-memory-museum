@@ -15,7 +15,7 @@ class LoginHelper
         return [
             'email' => ['required', 'string', 'email', 'max:254'],
             'password' => ['required', 'string', function ($attribute, $value, $fail): void {
-                if (strlen($value) > 72) $fail(__('密碼長度不正確。'));
+                if (strlen($value) > 72) $fail(__('auth.invalid_length'));
             }],
         ];
     }
@@ -26,7 +26,7 @@ class LoginHelper
         $key = 'login:'.hash('sha256', $email.'|'.$ip);
         if (RateLimiter::tooManyAttempts($key, 5)) {
             $seconds = RateLimiter::availableIn($key);
-            throw new TooManyRequestsHttpException($seconds, __('嘗試次數過多，請於 :seconds 秒後再試。', ['seconds' => $seconds]));
+            throw new TooManyRequestsHttpException($seconds, __('auth.throttled', ['seconds' => $seconds]));
         }
 
         $credentials = ['email' => $email, 'password' => $data['password']];
@@ -35,7 +35,7 @@ class LoginHelper
         $success = $useSession ? $guard->attempt($credentials) : $guard->once($credentials);
         if (!$success) {
             RateLimiter::hit($key, 60);
-            abort(401, __('電子郵件或密碼不正確。'));
+            abort(401, __('auth.invalid_credentials'));
         }
 
         RateLimiter::clear($key);

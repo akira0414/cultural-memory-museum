@@ -13,9 +13,9 @@ class RecoveryVerification
     public function issue(Request $request): array
     {
         $mode = config('security.recovery_verification');
-        abort_if($mode !== 'turnstile' && !app()->environment(['local', 'testing']), 503, __('請先設定正式安全驗證服務。'));
+        abort_if($mode !== 'turnstile' && !app()->environment(['local', 'testing']), 503, __('auth.setup_required'));
         abort_if(!in_array($mode, ['local', 'turnstile'], true), 503);
-        abort_if($mode === 'turnstile' && (!config('security.turnstile.site_key') || !config('security.turnstile.secret_key')), 503, __('安全驗證服務尚未設定。'));
+        abort_if($mode === 'turnstile' && (!config('security.turnstile.site_key') || !config('security.turnstile.secret_key')), 503, __('auth.verification_unconfigured'));
         $left = random_int(2, 9); $right = random_int(2, 9); $nonce = Str::random(40);
         $request->session()->put('recovery_challenge', ['nonce' => $nonce, 'answer' => hash('sha256', (string) ($left + $right)), 'issued' => now()->timestamp]);
         return ['mode' => $mode, 'question' => $left.' + '.$right, 'nonce' => $nonce, 'site_key' => config('security.turnstile.site_key')];
@@ -51,6 +51,6 @@ class RecoveryVerification
 
     private function fail(): never
     {
-        throw ValidationException::withMessages(['security_answer' => __('安全驗證未通過或已過期，請完成新的驗證後再試。')]);
+        throw ValidationException::withMessages(['security_answer' => __('auth.challenge_failed')]);
     }
 }

@@ -12,7 +12,7 @@ class PasswordRules
     {
         return ['required', 'string', 'confirmed', Password::min(self::MIN_LENGTH)->letters()->numbers(),
             function ($attribute, $value, $fail): void {
-                if (strlen($value) > 72) $fail(__('密碼不得超過 72 個位元組。'));
+                if (strlen($value) > 72) $fail(__('auth.password_bytes'));
             }];
     }
 }

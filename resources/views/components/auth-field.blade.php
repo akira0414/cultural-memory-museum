@@ -1,7 +1,7 @@
 @props(['name', 'label', 'help' => null, 'newPassword' => false])
 @php
     $minimum = \App\Support\PasswordRules::MIN_LENGTH;
-    if ($newPassword) $help = __('至少 :min 字，包含字母與數字。', ['min' => $minimum]);
+    if ($newPassword) $help = __('auth.password_requirements', ['min' => $minimum]);
     $helpId = $help ? $name.'-help' : null;
     $description = trim(implode(' ', array_filter([$attributes->get('aria-describedby'), $helpId, $name.'-error'])));
 @endphp
