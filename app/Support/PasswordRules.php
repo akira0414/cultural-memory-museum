@@ -6,7 +6,7 @@ use Illuminate\Validation\Rules\Password;
 
 class PasswordRules
 {
-    public const MIN_LENGTH = 12;
+    public const MIN_LENGTH = 8;
 
     public static function confirmed(): array
     {

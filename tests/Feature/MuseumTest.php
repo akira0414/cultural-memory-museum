@@ -89,6 +89,19 @@ class MuseumTest extends TestCase
         $this->get('/collections?era=9990')->assertStatus(422);
     }
 
+    public function test_registration_requires_at_least_eight_characters_with_letters_and_numbers(): void
+    {
+        $this->get('/register')->assertOk()->assertSee('minlength="8"', false)
+            ->assertSee('密碼至少要有 8 個字元，請同時使用英文字母和數字。');
+        $account = ['name' => 'Test', 'email' => 'length@example.test'];
+        foreach (['Abc1234', 'abcdefgh', '12345678'] as $password) {
+            $this->post('/register', $account + ['password' => $password, 'password_confirmation' => $password])
+                ->assertSessionHasErrors('password');
+        }
+        $this->post('/register', $account + ['password' => 'Abcd1234', 'password_confirmation' => 'Abcd1234'])
+            ->assertRedirect(route('verification.notice'));
+    }
+
     public function test_registration_persists_a_hashed_password_and_cannot_set_admin(): void
     {
         $this->post('/register', ['name' => '公開名稱', 'email' => 'NEW@EXAMPLE.TEST', 'password' => self::PASSWORD,
